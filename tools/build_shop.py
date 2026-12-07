@@ -103,7 +103,9 @@ def load() -> list[dict]:
             raise SystemExit(f"Bad price for {p.get('name')}")
         if price <= 0:
             raise SystemExit(f"Price must be above zero for {p.get('name')}")
-        for field in ("name", "form", "stone", "summary", "description", "intention", "size", "origin"):
+        # Origin and intention are optional in the admin form, so only the
+        # fields the shop cannot render a card without are required here.
+        for field in ("name", "form", "stone", "summary", "description", "size"):
             if not str(p.get(field, "")).strip():
                 raise SystemExit(f"{p.get('name', slug)} is missing {field}")
     return products
