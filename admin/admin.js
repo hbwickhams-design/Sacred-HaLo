@@ -29,7 +29,7 @@
 
   /* ------------------------------------------------------------------ api */
   async function api(path, options) {
-    var response = await fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
+    var response = await fetch(path, Object.assign({ cache: 'no-store', headers: { 'Content-Type': 'application/json' } }, options || {}));
     var data = {};
     try { data = await response.json(); } catch (error) { data = {}; }
     if (!response.ok) {
@@ -38,6 +38,17 @@
       throw err;
     }
     return data;
+  }
+
+  /* Saves run one at a time: two edits in flight at once could each start from
+     the same copy of the catalogue and the second would undo the first. */
+  var writeQueue = Promise.resolve();
+  function save(payload) {
+    var run = writeQueue.then(function () {
+      return api('/api/admin', { method: 'POST', body: JSON.stringify(payload) });
+    });
+    writeQueue = run.then(function () {}, function () {});
+    return run;
   }
 
   function toast(message) {
@@ -246,13 +257,10 @@
     var label = input.closest('.adm-switch').querySelector('strong');
     label.textContent = next ? 'In stock' : 'Sold out';
     try {
-      var result = await api('/api/admin', {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'save',
-          product: Object.assign({}, product, { in_stock: next }),
-          images: product.images || []
-        })
+      var result = await save({
+        action: 'save',
+        product: Object.assign({}, product, { in_stock: next }),
+        images: product.images || []
       });
       var index = state.products.findIndex(function (item) { return item.id === product.id; });
       if (index !== -1) state.products[index] = result.product;
@@ -263,7 +271,7 @@
     } catch (error) {
       input.checked = !next;
       label.textContent = !next ? 'In stock' : 'Sold out';
-      toast('Could not save that change');
+      toast(error && error.message === 'save_not_persisted' ? 'Not saved — toggle it again' : 'Could not save that change');
     }
   }
 
@@ -394,10 +402,7 @@
     button.disabled = true;
     button.textContent = 'Saving…';
     try {
-      var result = await api('/api/admin', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'save', product: product, images: images })
-      });
+      var result = await save({ action: 'save', product: product, images: images });
       await loadList();
       show('list');
       toast(state.editingId ? 'Saved' : 'Added to the shop');
@@ -406,7 +411,13 @@
       if (saved) saved.scrollIntoView({ block: 'center', behavior: 'smooth' });
       state.editingId = null;
     } catch (err) {
-      error.textContent = 'Could not save. ' + (err.message === 'storage_error' ? 'The store is not responding.' : 'Try again.');
+      if (err.message === 'save_not_persisted') {
+        error.textContent = 'That didn’t reach the shop just now — press Save crystal once more.';
+      } else if (err.message === 'storage_error') {
+        error.textContent = 'Could not save. The store is not responding — try again in a moment.';
+      } else {
+        error.textContent = 'Could not save. Try again.';
+      }
     } finally {
       button.disabled = false;
       button.textContent = 'Save crystal';
@@ -441,7 +452,7 @@
     button.disabled = true;
     button.textContent = 'Removing…';
     try {
-      await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'delete', id: product.id }) });
+      await save({ action: 'delete', id: product.id });
       state.products = state.products.filter(function (item) { return item.id !== product.id; });
       renderList();
       closeModal();

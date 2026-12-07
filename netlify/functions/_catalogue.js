@@ -65,7 +65,7 @@ function seedProducts() {
 
 async function readCatalogue(event) {
   const existing = await getJSON(event, STORE, KEY);
-  if (existing && Array.isArray(existing.products) && existing.products.length) {
+  if (existing && Array.isArray(existing.products)) {
     return { products: existing.products, updatedAt: existing.updatedAt || null, seeded: false };
   }
 
@@ -79,6 +79,44 @@ async function writeCatalogue(event, products) {
   const record = { products, updatedAt: new Date().toISOString(), seeded: false };
   await getStore(event, STORE).set(KEY, JSON.stringify(record), { contentType: 'application/json' });
   return record;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Read-modify-write the whole catalogue, safely.
+ *
+ * The catalogue lives in one blob, so an edit that is based on a stale read
+ * overwrites the edit before it — one toggle would undo the previous one.
+ * Each attempt writes a record stamped with its own timestamp and reads it
+ * straight back; if the stamped copy is not visible yet the edit is retried,
+ * so a stale read never silently wins.
+ */
+async function updateCatalogue(event, mutate) {
+  const store = getStore(event, STORE);
+  let failure = null;
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const record = await readCatalogue(event);
+    const products = record.products.map((product) => ({ ...product }));
+
+    const outcome = await mutate(products);
+    if (outcome && outcome.error) return { error: outcome.error, status: outcome.status || 400 };
+
+    const next = Array.isArray(outcome && outcome.products) ? outcome.products : products;
+    const stamped = { products: next, updatedAt: new Date().toISOString(), seeded: false };
+    await store.set(KEY, JSON.stringify(stamped), { contentType: 'application/json' });
+
+    const check = await readCatalogue(event);
+    if (check.seeded === false && check.updatedAt === stamped.updatedAt) {
+      return { products: next, updatedAt: stamped.updatedAt, count: next.length, attempts: attempt + 1 };
+    }
+
+    failure = new Error('catalogue_read_back_mismatch');
+    await sleep(150 + attempt * 250);
+  }
+
+  throw failure || new Error('catalogue_write_failed');
 }
 
 function findProduct(products, id) {
@@ -95,5 +133,6 @@ module.exports = {
   normalize,
   readCatalogue,
   writeCatalogue,
+  updateCatalogue,
   findProduct
 };
