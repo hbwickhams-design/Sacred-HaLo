@@ -327,8 +327,28 @@
   function renderShopGrid(map) {
     var grid = document.querySelector('[data-product-grid]');
     if (!grid) return;
-    var products = uniqueProducts(map).filter(function (product) { return product.name; });
-    if (!products.length) return;
+
+    var all = uniqueProducts(map).filter(function (product) { return product.name; });
+    // Sold-out pieces stay in the catalogue so an old link still opens their
+    // page, but they are not offered in the shop.
+    var products = all.filter(function (product) { return product.in_stock !== false; });
+
+    if (!products.length) {
+      grid.innerHTML = '';
+      grid.hidden = false;
+      var note = el('li', { className: 'shop-empty' }, [
+        el('p', { text: all.length
+          ? 'Everything is sold out just now — new pieces are on the way.'
+          : 'No pieces are listed yet — check back soon.' })
+      ]);
+      grid.appendChild(note);
+      var countNode = document.querySelector('[data-result-count]');
+      if (countNode) countNode.textContent = '';
+      var empty = document.querySelector('[data-filter-empty]');
+      if (empty) empty.hidden = true;
+      return;
+    }
+
     grid.innerHTML = '';
     products.forEach(function (product) { grid.appendChild(cardElement(product)); });
   }
@@ -348,7 +368,7 @@
   }
 
   function renderChips(map) {
-    var products = uniqueProducts(map);
+    var products = uniqueProducts(map).filter(function (product) { return product.in_stock !== false; });
     var order = ['Tumbles', 'Towers & Points', 'Palm Stones', 'Spheres', 'Crystal Bracelets'];
     var forms = order.filter(function (form) {
       return products.some(function (product) { return product.form === form; });
@@ -367,6 +387,7 @@
     if (!grid || !filterState) return;
 
     var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-form]'));
+    if (!cards.length) return;
     var shown = 0;
     cards.forEach(function (card) {
       var ok = (filterState.form === 'all' || card.getAttribute('data-form') === filterState.form) &&
@@ -579,7 +600,9 @@
     var relatedGrid = document.querySelector('[data-related-grid]');
     var relatedSection = document.querySelector('[data-related]');
     if (relatedGrid) {
-      var others = uniqueProducts(map).filter(function (item) { return item.id !== product.id; });
+      var others = uniqueProducts(map).filter(function (item) {
+        return item.id !== product.id && item.in_stock !== false;
+      });
       var sameStone = others.filter(function (item) { return item.stone === product.stone; });
       var sameForm = others.filter(function (item) { return item.form === product.form && sameStone.indexOf(item) === -1; });
       var picked = sameStone.concat(sameForm).concat(others.filter(function (item) {
