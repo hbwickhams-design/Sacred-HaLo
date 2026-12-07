@@ -212,29 +212,44 @@
         }
 
         /* Gallery */
-        .gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin-top: 3rem;
-        }
-
-        .gallery-item {
-            position: relative;
+        .gallery-feature {
+            margin: 2.5rem 0 2rem;
+            border-radius: 12px;
             overflow: hidden;
-            border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(74, 83, 73, 0.1);
-            transition: transform 0.3s;
+            box-shadow: 0 8px 30px rgba(74, 83, 73, 0.16);
+            line-height: 0;
         }
 
-        .gallery-item:hover {
-            transform: translateY(-8px);
-        }
-
-        .gallery-item img {
+        .gallery-feature img {
             width: 100%;
-            height: 400px;
-            object-fit: cover;
+            height: auto;
+            display: block;
+        }
+
+        /* Masonry keeps each photo's natural shape — no cropped-out details */
+        .gallery-masonry {
+            column-count: 3;
+            column-gap: 1.5rem;
+        }
+
+        .gallery-masonry figure {
+            margin: 0 0 1.5rem;
+            break-inside: avoid;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(74, 83, 73, 0.1);
+            line-height: 0;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .gallery-masonry figure:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 28px rgba(74, 83, 73, 0.2);
+        }
+
+        .gallery-masonry img {
+            width: 100%;
+            height: auto;
             display: block;
         }
 
@@ -674,10 +689,18 @@
                 font-size: 2rem;
             }
 
-            .gallery,
             .pricing-grid,
             .services-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .gallery-masonry {
+                column-count: 2;
+                column-gap: 1rem;
+            }
+
+            .gallery-masonry figure {
+                margin-bottom: 1rem;
             }
 
             .values-grid {
@@ -738,6 +761,7 @@
             <div class="nav-links">
                 <a href="/shop/">Shop</a>
                 <a href="#gift-cards">Gift Cards</a>
+                <a href="#gallery">Gallery</a>
                 <a href="#story">About</a>
                 <a href="/blog">Blog</a>
                 <a href="#values">Values</a>
@@ -805,6 +829,47 @@
             
             <div style="text-align: center; margin-top: 2.5rem;">
                 <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">Book Now</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section id="gallery">
+        <div class="container">
+            <h2>The Work</h2>
+            <div class="star-divider">✦</div>
+            <p class="section-intro">Every piece below was fitted and welded on by hand — real clients, real wrists, real stacks.</p>
+
+            <div class="gallery-feature">
+                <img src="/images/gallery/group-of-hands.jpg" alt="Five wrists together outdoors, each wearing a gold-filled permanent bracelet" loading="lazy" width="1024" height="466">
+            </div>
+
+            <div class="gallery-masonry">
+                <figure>
+                    <img src="/images/gallery/friends-outdoors.jpg" alt="Three friends' wrists stacked together outdoors, wearing delicate gold and silver permanent bracelets with a blue gemstone" loading="lazy" width="928" height="1238">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/gemstone-trio.jpg" alt="Three permanent bracelets with single garnet, green agate, and blue lapis beads in gold-filled and sterling silver chain" loading="lazy" width="928" height="1238">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/rose-gold-hand-chain.jpg" alt="Rose gold permanent hand chain with pink clover-cut crystals, connected from bracelet to ring" loading="lazy" width="768" height="1024">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/hand-chain-stack.jpg" alt="Sterling silver hand chain with bezel-set crystals and a bestie bracelet, stacked with a paperclip link chain" loading="lazy" width="986" height="1165">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/bestie-stack.jpg" alt="Two sterling silver permanent bracelets — one with heart charms, one with a bow — worn as an anklet stack" loading="lazy" width="768" height="1024">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/bow-anklet.jpg" alt="Sterling silver link anklet with a bow charm, layered with a fine silver chain anklet" loading="lazy" width="928" height="1238">
+                </figure>
+                <figure>
+                    <img src="/images/gallery/charm-hand-chain.jpg" alt="Silver hand chain with pink flower-set crystals and a script charm, worn with a crystal ring" loading="lazy" width="1238" height="928">
+                </figure>
+            </div>
+
+            <div style="text-align: center; margin-top: 3rem;">
+                <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">Book Your Appointment</a>
             </div>
         </div>
     </section>
