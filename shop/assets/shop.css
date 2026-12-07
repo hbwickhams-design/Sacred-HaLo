@@ -631,6 +631,10 @@ h3 { font-size: 1.4rem; font-weight: 600; }
 }
 .product-visual .stone-tile { aspect-ratio: 4 / 5; }
 .product-visual img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.product-thumbnails { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.product-thumbnails a { width: 60px; border: 2px solid transparent; border-radius: 6px; overflow: hidden; }
+.product-thumbnails a[aria-current], .product-thumbnails a:focus-visible { border-color: #845872; }
+.product-thumbnails img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .photo-note {
   display: flex;
   align-items: center;

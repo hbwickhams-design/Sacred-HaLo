@@ -65,11 +65,20 @@ collections:
                 widget: string
                 hint: "e.g. Rose Quartz, Amethyst, Moonstone. The shop colours the photo placeholder from this name."
 
-              - label: Photo
+              - label: Cover photo
                 name: image
                 widget: image
                 required: false
-                hint: "Optional. Upload a photo and it replaces the stone-coloured tile. Portrait photos (4:5) look best."
+                hint: "Shown first in the shop grid and on the listing. Put your best overall photo here."
+
+              - label: Extra photos
+                name: gallery
+                widget: list
+                required: false
+                label_singular: Photo
+                max: 7
+                hint: "Add close-ups and other angles, then drag them into the order you want."
+                field: {label: Photo, name: photo, widget: image}
 
               - label: Short line
                 name: summary

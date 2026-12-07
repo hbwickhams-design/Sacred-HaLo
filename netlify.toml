@@ -1,6 +1,6 @@
 [build]
   publish = "."
-  command = ""
+  command = "python3 tools/build_shop.py"
 
 # Shop API endpoints (order requests, Stripe Checkout) live in Netlify Functions.
 [functions]

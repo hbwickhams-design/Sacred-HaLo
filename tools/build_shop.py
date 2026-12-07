@@ -233,12 +233,22 @@ def product_page(product: dict, products: list[dict]) -> str:
     meta_desc = (product["summary"] + " " + description)[:158].strip()
     stock = in_stock(product)
 
-    if product.get("image"):
+    photos = list(dict.fromkeys(photo for photo in [product.get("image"), *(product.get("gallery") or [])] if isinstance(photo, str) and photo.startswith("/images/shop/")))[:8]
+    gallery = ""
+    if photos:
         visual = (
-            f'<img src="{esc(product["image"])}" alt="{esc(product["name"])} — '
-            f'{esc(product["stone"])} from Sacred HaLo" width="900" height="1125" loading="eager">'
+            f'<img data-gallery-main src="{esc(photos[0])}" alt="{esc(product["name"])} — photo 1" width="900" height="1125" loading="eager">'
         )
         photo_note = ""
+        if len(photos) > 1:
+            links = []
+            for i, photo in enumerate(photos, 1):
+                current = ' aria-current="true"' if i == 1 else ''
+                links.append(
+                    f'<a href="{esc(photo)}" data-gallery-photo aria-label="Show photo {i}"{current}>'
+                    f'<img src="{esc(photo)}" alt="" width="68" height="85" loading="lazy"></a>'
+                )
+            gallery = '<nav class="product-thumbnails" aria-label="Product photos">' + ''.join(links) + '</nav>'
     else:
         visual = stone_tile(product)
         photo_note = '<p class="photo-note"><span aria-hidden="true">✦</span> Photograph coming soon</p>'
@@ -277,6 +287,7 @@ def product_page(product: dict, products: list[dict]) -> str:
   <script type="application/ld+json">{schema_json}</script>
   <script src="/shop/assets/shop-config.js" defer></script>
   <script src="/shop/assets/shop.js" defer></script>
+  <script src="/shop/assets/gallery.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -316,10 +327,13 @@ def product_page(product: dict, products: list[dict]) -> str:
       </nav>
 
       <div class="product-detail">
+        <div data-gallery-name="{esc(product['name'])}">
         <div class="product-visual">
           {badge_html(product)}
           {visual}
           {photo_note}
+        </div>
+        {gallery}
         </div>
 
         <div class="product-info">

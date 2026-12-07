@@ -76,7 +76,7 @@
           this.state.crop && slider('x', 'Move crop left / right', 0, 100),
           this.state.crop && slider('y', 'Move crop up / down', 0, 100),
           h('button', { type: 'button', onClick: this.download, style: { padding: '8px', marginTop: '8px' } }, 'Download shop-ready photo'),
-          h('p', null, 'In your draft, open Photo and upload the downloaded copy. Editing here doesn’t upload or publish anything.')));
+          h('p', null, 'In your draft, upload the downloaded copy under Cover photo or Extra photos. Editing here doesn’t upload or publish anything.')));
     },
   });
 })();
