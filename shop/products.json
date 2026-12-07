@@ -1,8 +1,23 @@
 {
   "products": [
     {
+      "size": "Approximately 9 inches tall × 3 inches wide.",
+      "badge": "One of a Kind",
+      "form": "Towers & Points",
+      "stone": "Moss Agate and Clear Quartz",
+      "origin": "Indonesia (unverified)",
+      "summary": "Earthly beauty meets crystalline light in this extraordinary statement piece.",
+      "price": 199,
+      "name": "The Enchanted Grove | Moss Agate & Druzy Quartz Tower",
+      "intention": "For grounding, abundance, clarity, and amplified intentions.",
+      "featured": false,
+      "gallery": [
+        "/images/shop/chatgpt-image-dec-7-2026-at-01_54_22-am-3.png",
+        "/images/shop/chatgpt-image-dec-7-2026-at-01_54_02-am.png"
+      ],
+      "image": "/images/shop/chatgpt-image-dec-7-2026-at-01_54_20-am-1.png",
       "in_stock": true,
-      "featured": false
+      "description": "Deep forest greens and soft ivory banding surround magnificent pockets of sparkling clear quartz. Moss agate is traditionally associated with grounding and abundance, while clear quartz symbolizes clarity and amplification of intention. A one-of-a-kind reminder to stay rooted while reaching toward the light."
     }
   ]
 }
