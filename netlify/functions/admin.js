@@ -1,0 +1,193 @@
+/**
+ * /api/admin — the back office API.
+ *
+ * GET  ?action=session   → { configured, authenticated }
+ * GET  ?action=list      → { products }            (signed in)
+ * POST { action: 'login', password }
+ * POST { action: 'logout' }
+ * POST { action: 'save', product, images }          (signed in)
+ * POST { action: 'delete', id }                     (signed in)
+ */
+
+const crypto = require('crypto');
+const { getStore } = require('./_blobs');
+const {
+  readCatalogue,
+  writeCatalogue,
+  normalize,
+  slugify,
+  findProduct,
+  IMAGE_STORE
+} = require('./_catalogue');
+const auth = require('./_auth');
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_IMAGES = 6;
+
+function uniqueSlug(base, products, ignoreId) {
+  let slug = base || 'crystal';
+  let n = 2;
+  const taken = (candidate) =>
+    products.some((product) => product.slug === candidate && product.id !== ignoreId);
+  while (taken(slug)) {
+    slug = `${base}-${n++}`;
+  }
+  return slug;
+}
+
+function imageIdFromUrl(url) {
+  const match = /^\/api\/image\?id=([a-z0-9_-]+)$/i.exec(String(url || ''));
+  return match ? match[1] : null;
+}
+
+async function storeImage(event, dataUrl) {
+  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/.exec(
+    String(dataUrl || '').trim()
+  );
+  if (!match) return null;
+  const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+  if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) return null;
+  const contentType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+  const key = 'img_' + crypto.randomBytes(9).toString('hex');
+  await getStore(event, IMAGE_STORE).set(key, buffer, { contentType });
+  return '/api/image?id=' + key;
+}
+
+async function saveProduct(event, body) {
+  const record = await readCatalogue(event);
+  const products = record.products;
+  const incoming = body.product || {};
+  const existing = incoming.id ? findProduct(products, incoming.id) : null;
+
+  const images = [];
+  const queue = Array.isArray(body.images) ? body.images.slice(0, MAX_IMAGES) : [];
+  for (const item of queue) {
+    if (images.length >= MAX_IMAGES) break;
+    if (typeof item === 'string') {
+      if (imageIdFromUrl(item)) images.push(item);
+      continue;
+    }
+    if (!item) continue;
+    if (item.url && imageIdFromUrl(item.url)) {
+      images.push(item.url);
+      continue;
+    }
+    if (item.data) {
+      const stored = await storeImage(event, item.data);
+      if (stored) images.push(stored);
+    }
+  }
+
+  const merged = {
+    ...incoming,
+    images,
+    in_stock: incoming.in_stock !== false,
+    featured: incoming.featured === true,
+    created: existing ? existing.created : new Date().toISOString(),
+    updated: new Date().toISOString()
+  };
+
+  const baseSlug = existing ? existing.slug : slugify(incoming.name) || 'crystal';
+  merged.slug = existing ? existing.slug : uniqueSlug(baseSlug, products, null);
+  merged.id = existing ? existing.id : merged.slug;
+
+  const product = normalize(merged, products.length);
+  if (!product) return { error: 'name_required', status: 400 };
+  if (!(product.price > 0)) return { error: 'price_required', status: 400 };
+  if (existing) product.slug = existing.slug;
+  product.id = existing ? existing.id : product.slug;
+
+  const index = products.findIndex((item) => item.id === product.id);
+  if (index === -1) products.push(product);
+  else products[index] = product;
+
+  await writeCatalogue(event, products);
+  return { product, count: products.length };
+}
+
+async function deleteProduct(event, body) {
+  const record = await readCatalogue(event);
+  const products = record.products;
+  const target = findProduct(products, body.id);
+  if (!target) return { error: 'not_found', status: 404 };
+
+  const remaining = products.filter((product) => product.id !== target.id);
+  await writeCatalogue(event, remaining);
+
+  const stillUsed = new Set(remaining.flatMap((product) => product.images || []));
+  const images = getStore(event, IMAGE_STORE);
+  for (const url of target.images || []) {
+    if (stillUsed.has(url)) continue;
+    const key = imageIdFromUrl(url);
+    if (key) {
+      try {
+        await images.remove(key);
+      } catch (error) {
+        /* an orphan image is harmless */
+      }
+    }
+  }
+  return { removed: target.id, count: remaining.length };
+}
+
+exports.handler = async (event) => {
+  const method = event.httpMethod;
+
+  if (method === 'GET') {
+    const action = (event.queryStringParameters && event.queryStringParameters.action) || 'session';
+    if (action === 'session') {
+      return auth.json(200, { configured: auth.configured(), authenticated: auth.isAuthenticated(event) });
+    }
+    if (action === 'list') {
+      if (!auth.isAuthenticated(event)) return auth.json(401, { error: 'unauthorized' });
+      const { products } = await readCatalogue(event);
+      return auth.json(200, { products });
+    }
+    return auth.json(400, { error: 'unknown_action' });
+  }
+
+  if (method !== 'POST') return auth.json(405, { error: 'method_not_allowed' });
+
+  let body;
+  try {
+    body = JSON.parse(event.body || '{}');
+  } catch (error) {
+    return auth.json(400, { error: 'bad_json' });
+  }
+
+  const action = body.action;
+
+  if (action === 'login') {
+    if (!auth.configured()) {
+      return auth.json(503, { error: 'setup_required', message: 'ADMIN_PASSWORD is not set in Netlify.' });
+    }
+    if (!auth.checkPassword(body.password)) {
+      return auth.json(401, { error: 'wrong_password' });
+    }
+    return auth.json(200, { ok: true }, { 'Set-Cookie': auth.createCookie() });
+  }
+
+  if (action === 'logout') {
+    return auth.json(200, { ok: true }, { 'Set-Cookie': auth.clearCookie() });
+  }
+
+  if (!auth.isAuthenticated(event)) return auth.json(401, { error: 'unauthorized' });
+
+  try {
+    if (action === 'save') {
+      const result = await saveProduct(event, body);
+      if (result.error) return auth.json(result.status || 400, { error: result.error });
+      return auth.json(200, { ok: true, product: result.product, count: result.count });
+    }
+
+    if (action === 'delete') {
+      const result = await deleteProduct(event, body);
+      if (result.error) return auth.json(result.status || 400, { error: result.error });
+      return auth.json(200, { ok: true, removed: result.removed, count: result.count });
+    }
+  } catch (error) {
+    return auth.json(500, { error: 'storage_error', message: String(error.message || error) });
+  }
+
+  return auth.json(400, { error: 'unknown_action' });
+};

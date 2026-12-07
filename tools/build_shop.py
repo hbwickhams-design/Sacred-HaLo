@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Generate the Sacred HaLo crystal shop pages from shop/products.json.
+"""Build the shop's static fallback from shop/products.json.
 
-The products file is managed in the browser through Decap CMS at /admin, so
-this script only READS it. Run it from the repository root after changing
-products, a category, or the shop page itself:
+The live catalogue now lives in Netlify Blobs and is edited through /admin.
+shop/products.json is the seed: it fills the store on first use, and it is
+what the shop falls back to if the catalogue API is unreachable.
+
+Run from the repository root after editing the seed:
 
     python3 tools/build_shop.py
 
 It rewrites:
-  * the filter chips and product grid inside shop/index.html (between the
-    BEGIN/END markers)
-  * one page per product at shop/p/<slug>/index.html
+  * the filter chips and the product grid inside shop/index.html, between the
+    BEGIN/END markers (kept as a no-JavaScript fallback)
+  * netlify/functions/_seed.json — the seed the API writes on first load
   * the shop URLs in sitemap.xml
-
-Photos live in images/shop/ and are referenced by the product's "image" field
-(for example "/images/shop/rose-quartz-tumble.jpg"). A product without a photo
-gets a soft stone-coloured tile instead, so the shop never looks broken.
 """
 
 from __future__ import annotations
@@ -23,13 +21,12 @@ from __future__ import annotations
 import json
 import re
 from datetime import date
-from urllib.parse import quote
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "shop" / "products.json"
 INDEX = ROOT / "shop" / "index.html"
-PAGES = ROOT / "shop" / "p"
+SEED = ROOT / "netlify" / "functions" / "_seed.json"
 SITEMAP = ROOT / "sitemap.xml"
 SITE = "https://sacredhaloconnection.com"
 
@@ -54,13 +51,13 @@ DEFAULT_TONE = ("#D8CFC0", "#ADA898")
 
 
 def slugify(text: str) -> str:
-    text = text.lower().replace("&", "and")
+    text = str(text).lower().replace("&", "and")
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
     return text
 
 
 def money(dollars: float) -> str:
-    return f"${dollars:,.2f}"
+    return f"${float(dollars):,.2f}"
 
 
 def esc(text: str) -> str:
@@ -86,7 +83,7 @@ def tone(product: dict) -> tuple[str, str]:
 
 
 def slug_of(product: dict) -> str:
-    return product.get("slug") or slugify(product["name"])
+    return product.get("id") or product.get("slug") or slugify(product["name"])
 
 
 def load() -> list[dict]:
@@ -139,7 +136,7 @@ def card(product: dict) -> str:
     if not in_stock(product):
         cls += " product-card--soldout"
     media = (
-        f'<a class="product-card__media" href="/shop/p/{slug}/" tabindex="-1" aria-hidden="true">'
+        f'<a class="product-card__media" href="/shop/product.html?id={slug}" tabindex="-1" aria-hidden="true">'
         f"{stone_tile(product)}{badge_html(product)}</a>"
     )
     if in_stock(product):
@@ -153,10 +150,10 @@ def card(product: dict) -> str:
             {media}
             <div class="product-card__body">
               <span class="product-card__stone">{esc(product["stone"])}</span>
-              <h3 class="product-card__name"><a href="/shop/p/{slug}/">{esc(product["name"])}</a></h3>
+              <h3 class="product-card__name"><a href="/shop/product.html?id={slug}">{esc(product["name"])}</a></h3>
               <p class="product-card__summary">{esc(product["summary"])}</p>
               <div class="product-card__foot">
-                <span class="price">{money(float(product["price"]))}</span>
+                <span class="price">{money(product["price"])}</span>
                 {action}
               </div>
             </div>
@@ -187,233 +184,6 @@ def stone_filters(products: list[dict]) -> str:
     return "\n            ".join(chips)
 
 
-def related(product: dict, products: list[dict]) -> list[dict]:
-    others = [p for p in products if slug_of(p) != slug_of(product)]
-    same_stone = [p for p in others if p["stone"] == product["stone"]]
-    same_form = [p for p in others if p["form"] == product["form"] and p not in same_stone]
-    picked = same_stone + same_form
-    for p in others:
-        if len(picked) >= 3:
-            break
-        if p not in picked:
-            picked.append(p)
-    return picked[:3]
-
-
-def related_cards(product: dict, products: list[dict]) -> str:
-    return "\n".join(card(p) for p in related(product, products))
-
-
-def purchase_block(product: dict) -> str:
-    slug = slug_of(product)
-    if not in_stock(product):
-        subject = quote('Question about the ' + product['name'])
-        return f"""          <div class="soldout-panel">
-            <p class="stock-note">Sold out — this piece has found its home.</p>
-            <p>New stones arrive often. <a class="text-link" href="/shop/">See what’s available</a>, or
-               <a class="text-link" href="mailto:hello@sacredhaloconnection.com?subject={subject}">ask me about something similar</a>.</p>
-          </div>"""
-
-    return f"""          <form class="add-form" data-add-form="{slug}" data-name="{esc(product["name"])}">
-            <div class="qty-field">
-              <label for="qty">Quantity</label>
-              <input class="qty-input" id="qty" name="qty" type="number" inputmode="numeric" data-qty value="1" min="1" max="20" step="1">
-            </div>
-            <button class="btn" type="submit">Add to cart</button>
-          </form>
-          <p class="add-note" role="status"></p>
-          <p style="font-size:.9rem; margin-top:.35rem;"><a class="text-link" href="/shop/cart.html">View cart</a> · <a class="text-link" href="/shop/">Keep browsing</a></p>"""
-
-
-def product_page(product: dict, products: list[dict]) -> str:
-    slug = slug_of(product)
-    form_slug = slugify(product["form"])
-    title = f'{product["name"]} ✦ Sacred HaLo'
-    description = re.sub(r"\s+", " ", product["description"]).strip()
-    meta_desc = (product["summary"] + " " + description)[:158].strip()
-    stock = in_stock(product)
-
-    if product.get("image"):
-        visual = (
-            f'<img src="{esc(product["image"])}" alt="{esc(product["name"])} — '
-            f'{esc(product["stone"])} from Sacred HaLo" width="900" height="1125" loading="eager">'
-        )
-        photo_note = ""
-    else:
-        visual = stone_tile(product)
-        photo_note = '<p class="photo-note"><span aria-hidden="true">✦</span> Photograph coming soon</p>'
-
-    schema = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": product["name"],
-        "description": description,
-        "brand": {"@type": "Brand", "name": "Sacred HaLo"},
-        "offers": {
-            "@type": "Offer",
-            "priceCurrency": "USD",
-            "price": f'{float(product["price"]):.2f}',
-            "availability": "https://schema.org/InStock" if stock else "https://schema.org/SoldOut",
-            "url": f"{SITE}/shop/p/{slug}/",
-        },
-    }
-    schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{esc(title)}</title>
-  <meta name="description" content="{esc(meta_desc)}">
-  <link rel="canonical" href="{SITE}/shop/p/{slug}/">
-  <meta property="og:title" content="{esc(product["name"])} ✦ Sacred HaLo">
-  <meta property="og:description" content="{esc(product["summary"])}">
-  <meta property="og:type" content="product">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shop/assets/shop.css">
-  <script type="application/ld+json">{schema_json}</script>
-  <script src="/shop/assets/shop-config.js" defer></script>
-  <script src="/shop/assets/shop.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-nav">
-    <div class="container">
-      <a href="/" class="nav-logo">
-        <img src="/images/sacred-halo-logo-transparent.png" alt="Sacred HaLo — home" width="1024" height="572">
-      </a>
-      <ul class="nav-links">
-        <li><a href="/shop/">Shop</a></li>
-        <li><a href="/#story">About</a></li>
-        <li><a href="/#services">Permanent Jewelry</a></li>
-        <li><a href="/#gift-cards">Gift Cards</a></li>
-        <li><a href="/blog">Blog</a></li>
-        <li><a href="/#contact">Contact</a></li>
-        <li>
-          <a href="/shop/cart.html" class="nav-cart" aria-label="Cart, 0 items">
-            Cart <span class="cart-count" data-cart-count>0</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </header>
-
-  <main id="main">
-    <p class="visually-hidden" role="status" data-live></p>
-
-    <div class="container">
-      <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <ol>
-          <li><a href="/">Home</a></li>
-          <li><a href="/shop/">Shop</a></li>
-          <li><a href="/shop/?form={form_slug}">{esc(product["form"])}</a></li>
-          <li><span aria-current="page">{esc(product["name"])}</span></li>
-        </ol>
-      </nav>
-
-      <div class="product-detail">
-        <div class="product-visual">
-          {badge_html(product)}
-          {visual}
-          {photo_note}
-        </div>
-
-        <div class="product-info">
-          <p class="eyebrow product-stone">{esc(product["stone"])}</p>
-          <h1>{esc(product["name"])}</h1>
-          <p class="price-lg">{money(float(product["price"]))}</p>
-
-          <p class="lede">{esc(product["summary"])}</p>
-          <p class="description">{esc(product["description"])}</p>
-
-          <p class="intention">{esc(product["intention"])}</p>
-
-          <dl class="detail-list">
-            <div><dt>Stone</dt><dd>{esc(product["stone"])}</dd></div>
-            <div><dt>Form</dt><dd>{esc(product["form"])}</dd></div>
-            <div><dt>Size</dt><dd>{esc(product["size"])}</dd></div>
-            <div><dt>Origin</dt><dd>{esc(product["origin"])}</dd></div>
-          </dl>
-
-{purchase_block(product)}
-
-          <div class="accordion">
-            <details open>
-              <summary>Shipping &amp; pickup</summary>
-              <div class="panel">
-                <p>Orders ship from Idaho within 3–5 business days. Shipping is $6 flat, and free on orders over $75.</p>
-                <p>Local pickup is free in the Treasure Valley — choose pickup at checkout and I’ll email you a time and place.</p>
-              </div>
-            </details>
-            <details>
-              <summary>Returns</summary>
-              <div class="panel">
-                <p>Every piece is chosen individually, so crystals are final sale. If something arrives damaged, send me a photo within five days of delivery and I’ll make it right.</p>
-              </div>
-            </details>
-            <details>
-              <summary>Caring for your stone</summary>
-              <div class="panel">
-                <p>Warm water and a soft cloth are enough for most stones. Keep selenite, gypsum and other soft stones dry — they dissolve in water. Store away from long, direct sun, which can fade colour over time.</p>
-              </div>
-            </details>
-            <details>
-              <summary>What arrives</summary>
-              <div class="panel">
-                <p>Each order is wrapped by hand, with a card naming your stone and the intention you chose. Colour, shape and size vary slightly from the photographs — that variation is part of the piece.</p>
-              </div>
-            </details>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <section class="related" aria-labelledby="related-heading">
-      <div class="container">
-        <h2 id="related-heading" style="text-align:center;">You may also like</h2>
-        <div class="star-divider" aria-hidden="true">✦</div>
-        <ul class="product-grid">
-{related_cards(product, products)}
-        </ul>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <h2>Sacred HaLo ✦</h2>
-    <p class="footer-tagline">Permanent Jewelry · Crystals</p>
-
-    <div class="contact-info" style="margin:1.5rem 0;">
-      <p><a href="mailto:hello@sacredhaloconnection.com">hello@sacredhaloconnection.com</a></p>
-      <p><a href="tel:+12085593231">208-559-3231</a></p>
-      <p>Located in Idaho · Serving the Treasure Valley and beyond</p>
-    </div>
-
-    <ul class="footer-links">
-      <li><a href="/shop/">Shop crystals</a></li>
-      <li><a href="/">Permanent jewelry</a></li>
-      <li><a href="/#gift-cards">Gift cards</a></li>
-      <li><a href="/shop/shipping.html">Shipping &amp; care</a></li>
-      <li><a href="/blog">Blog</a></li>
-      <li><a href="/#contact">Contact</a></li>
-    </ul>
-
-    <div class="footer-referral">
-      <p style="margin-bottom:.35rem;"><strong>✨ Referral Program</strong></p>
-      <p style="margin-bottom:0;">Refer a friend and you both receive $10 — <a href="/care">Learn More</a></p>
-    </div>
-
-    <p style="margin-top:2rem;">&copy; 2026 Sacred HaLo. Created with intention.</p>
-  </footer>
-</body>
-</html>
-"""
-
-
 def replace_block(text: str, begin: str, end: str, body: str) -> str:
     pattern = re.compile(
         r"(?P<indent>[ \t]*)<!-- " + re.escape(begin) + r" -->.*?<!-- " + re.escape(end) + r" -->",
@@ -428,11 +198,35 @@ def replace_block(text: str, begin: str, end: str, body: str) -> str:
     return text[: match.start()] + f"{indent}<!-- {begin} -->\n{rendered}\n{indent}<!-- {end} -->" + text[match.end():]
 
 
-def update_sitemap(products: list[dict]) -> None:
+def write_seed(products: list[dict]) -> None:
+    seed = {"products": []}
+    for p in products:
+        seed["products"].append(
+            {
+                "id": slug_of(p),
+                "slug": slug_of(p),
+                "name": p["name"],
+                "price": float(p["price"]),
+                "form": p["form"],
+                "stone": p["stone"],
+                "size": p.get("size", ""),
+                "origin": p.get("origin", ""),
+                "summary": p.get("summary", ""),
+                "description": p.get("description", ""),
+                "intention": p.get("intention", ""),
+                "badge": p.get("badge", ""),
+                "in_stock": in_stock(p),
+                "featured": p.get("featured") is True,
+                "images": []
+            }
+        )
+    SEED.parent.mkdir(parents=True, exist_ok=True)
+    SEED.write_text(json.dumps(seed, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def update_sitemap() -> None:
     today = date.today().isoformat()
-    urls = [(f"{SITE}/shop/", "1.0", "weekly")]
-    urls += [(f"{SITE}/shop/p/{slug_of(p)}/", "0.7", "monthly") for p in products if in_stock(p)]
-    urls += [(f"{SITE}/shop/shipping.html", "0.4", "monthly")]
+    urls = [(f"{SITE}/shop/", "1.0", "weekly"), (f"{SITE}/shop/shipping.html", "0.4", "monthly")]
 
     text = SITEMAP.read_text(encoding="utf-8")
     text = re.sub(r"\n  <!-- shop:begin -->.*?<!-- shop:end -->", "", text, flags=re.S)
@@ -453,7 +247,6 @@ def update_sitemap(products: list[dict]) -> None:
 
 def main() -> None:
     products = load()
-    # Featured pieces lead the grid; everything else keeps the order she set.
     ordered = [p for p in products if p.get("featured")] + [p for p in products if not p.get("featured")]
 
     index = INDEX.read_text(encoding="utf-8")
@@ -462,14 +255,9 @@ def main() -> None:
     index = replace_block(index, "BEGIN PRODUCT GRID", "END PRODUCT GRID", "\n".join(card(p) for p in ordered))
     INDEX.write_text(index, encoding="utf-8")
 
-    PAGES.mkdir(parents=True, exist_ok=True)
-    for p in products:
-        folder = PAGES / slug_of(p)
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(product_page(p, products), encoding="utf-8")
-
-    update_sitemap(products)
-    print(f"Built {len(products)} product pages; shop/index.html and sitemap.xml refreshed.")
+    write_seed(products)
+    update_sitemap()
+    print(f"Fallback grid built from {len(products)} seed products; _seed.json and sitemap.xml refreshed.")
 
 
 if __name__ == "__main__":

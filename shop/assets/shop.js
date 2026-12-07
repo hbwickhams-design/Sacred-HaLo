@@ -58,6 +58,7 @@
         if (v === null || v === undefined || v === false) return;
         if (k === 'text') node.textContent = v;
         else if (k === 'html') node.innerHTML = v;
+        else if (k === 'html') node.innerHTML = v;
         else if (k === 'className') node.className = v;
         else if (k === 'dataset') Object.keys(v).forEach(function (d) { node.dataset[d] = v[d]; });
         else if (k === 'style') node.setAttribute('style', v);
@@ -133,22 +134,77 @@
 
   /* --------------------------------------------------------------- products */
   var productsPromise = null;
+  var catalogueLive = false;
+
+  function slugifyName(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function normalise(product) {
+    var images = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+    if (!images.length && product.image) images = [product.image];
+    var id = product.id || product.slug || slugifyName(product.name);
+    return Object.assign({}, product, {
+      id: id,
+      slug: product.slug || id,
+      images: images,
+      image: images[0] || '',
+      price: Number(product.price) || 0,
+      in_stock: product.in_stock !== false
+    });
+  }
+
+  function indexBy(list) {
+    var map = {};
+    (list || []).forEach(function (raw) {
+      var product = normalise(raw);
+      map[product.id] = product;
+      if (product.slug && product.slug !== product.id) map[product.slug] = product;
+    });
+    return map;
+  }
+
+  function uniqueProducts(map) {
+    var seen = {};
+    return Object.keys(map)
+      .map(function (key) { return map[key]; })
+      .filter(function (product) {
+        if (!product || seen[product.id]) return false;
+        seen[product.id] = true;
+        return true;
+      })
+      .sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+  }
+
+  function loadStatic() {
+    return fetch('/shop/products.json', { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('static catalogue failed');
+        return res.json();
+      })
+      .then(function (data) { return indexBy(data.products); })
+      .catch(function () { return {}; });
+  }
+
   function loadProducts() {
     if (productsPromise) return productsPromise;
-    productsPromise = fetch('/shop/products.json', { cache: 'no-cache' })
+    productsPromise = fetch('/api/products', { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('catalogue request failed');
         return res.json();
       })
       .then(function (data) {
-        var map = {};
-        (data.products || []).forEach(function (p) {
-          var slug = p.slug || String(p.name || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-          map[slug] = p;
-        });
-        return map;
+        if (data && Array.isArray(data.products) && data.products.length) {
+          catalogueLive = true;
+          return indexBy(data.products);
+        }
+        return loadStatic();
       })
-      .catch(function () { return {}; });
+      .catch(loadStatic);
     return productsPromise;
   }
 
@@ -160,6 +216,24 @@
       style: '--stone-a:' + tones[0] + ';--stone-b:' + tones[1]
     }, [el('span', { className: 'stone-tile__star', text: '\u2726' })]);
     return tile;
+  }
+
+  function media(product, extraClass) {
+    if (product.images && product.images[0]) {
+      return el('img', {
+        src: product.images[0],
+        alt: '',
+        loading: 'lazy',
+        className: extraClass || null
+      });
+    }
+    return stoneTile(product, extraClass);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+    });
   }
 
   /* ------------------------------------------------------------------ toast */
@@ -202,100 +276,321 @@
   }
 
   /* ------------------------------------------------------------- shop filters */
+  var filterState = null;
+
+  function cardElement(product) {
+    var id = product.id;
+    var li = el('li', {
+      className: 'product-card' + (product.in_stock === false ? ' product-card--soldout' : ''),
+      'data-form': slugifyName(product.form),
+      'data-stone': slugifyName(product.stone)
+    });
+
+    var link = el('a', {
+      className: 'product-card__media',
+      href: '/shop/product.html?id=' + encodeURIComponent(id),
+      tabindex: '-1',
+      'aria-hidden': 'true'
+    });
+    link.appendChild(media(product));
+    if (product.in_stock === false) {
+      link.appendChild(el('span', { className: 'product-card__badge', text: 'Sold out' }));
+    } else if (product.badge) {
+      link.appendChild(el('span', { className: 'product-card__badge', text: product.badge }));
+    }
+
+    var body = el('div', { className: 'product-card__body' }, [
+      el('span', { className: 'product-card__stone', text: product.stone }),
+      el('h3', { className: 'product-card__name' }, [
+        el('a', { href: '/shop/product.html?id=' + encodeURIComponent(id), text: product.name })
+      ]),
+      el('p', { className: 'product-card__summary', text: product.summary }),
+      el('div', { className: 'product-card__foot' }, [
+        el('span', { className: 'price', text: fmt(priceCents(product)) }),
+        product.in_stock === false
+          ? el('span', { className: 'add-btn is-disabled', text: 'Sold out' })
+          : el('button', {
+              type: 'button',
+              className: 'add-btn',
+              'data-add-quick': id,
+              'aria-label': 'Add ' + product.name + ' to cart',
+              text: 'Add to cart'
+            })
+      ])
+    ]);
+
+    li.appendChild(link);
+    li.appendChild(body);
+    return li;
+  }
+
+  function renderShopGrid(map) {
+    var grid = document.querySelector('[data-product-grid]');
+    if (!grid) return;
+    var products = uniqueProducts(map).filter(function (product) { return product.name; });
+    if (!products.length) return;
+    grid.innerHTML = '';
+    products.forEach(function (product) { grid.appendChild(cardElement(product)); });
+  }
+
+  function buildChips(selector, allLabel, values) {
+    var group = document.querySelector(selector);
+    if (!group) return;
+    group.querySelectorAll('[data-value]').forEach(function (chip) { chip.remove(); });
+    group.appendChild(el('button', {
+      type: 'button', className: 'chip', 'data-value': 'all', 'aria-pressed': 'true', text: allLabel
+    }));
+    values.forEach(function (value) {
+      group.appendChild(el('button', {
+        type: 'button', className: 'chip', 'data-value': slugifyName(value), 'aria-pressed': 'false', text: value
+      }));
+    });
+  }
+
+  function renderChips(map) {
+    var products = uniqueProducts(map);
+    var order = ['Tumbles', 'Towers & Points', 'Palm Stones', 'Spheres', 'Crystal Bracelets'];
+    var forms = order.filter(function (form) {
+      return products.some(function (product) { return product.form === form; });
+    });
+    products.forEach(function (product) {
+      if (product.form && forms.indexOf(product.form) === -1) forms.push(product.form);
+    });
+    var stones = Array.from(new Set(products.map(function (product) { return product.stone; }).filter(Boolean))).sort();
+
+    buildChips('[data-filter-group="form"]', 'All forms', forms);
+    buildChips('[data-filter-group="stone"]', 'All stones', stones);
+  }
+
+  function applyFilters(push) {
+    var grid = document.querySelector('[data-product-grid]');
+    if (!grid || !filterState) return;
+
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-form]'));
+    var shown = 0;
+    cards.forEach(function (card) {
+      var ok = (filterState.form === 'all' || card.getAttribute('data-form') === filterState.form) &&
+               (filterState.stone === 'all' || card.getAttribute('data-stone') === filterState.stone);
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    });
+
+    document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+      var kind = group.getAttribute('data-filter-group');
+      group.querySelectorAll('[data-value]').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', String(chip.getAttribute('data-value') === filterState[kind]));
+      });
+    });
+
+    var countNode = document.querySelector('[data-result-count]');
+    if (countNode) {
+      countNode.textContent = shown === 0
+        ? 'No pieces match this combination'
+        : shown + (shown === 1 ? ' piece' : ' pieces');
+    }
+    var empty = document.querySelector('[data-filter-empty]');
+    if (empty) empty.hidden = shown !== 0;
+    grid.hidden = shown === 0;
+
+    var url = new URL(window.location.href);
+    ['form', 'stone'].forEach(function (key) {
+      if (filterState[key] === 'all') url.searchParams.delete(key);
+      else url.searchParams.set(key, filterState[key]);
+    });
+    if (push !== false) window.history.replaceState({}, '', url.toString());
+  }
+
   function initFilters() {
     var grid = document.querySelector('[data-product-grid]');
     if (!grid) return;
 
-    var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-form]'));
-    var state = { form: 'all', stone: 'all' };
+    filterState = { form: 'all', stone: 'all' };
     var params = new URLSearchParams(window.location.search);
     ['form', 'stone'].forEach(function (key) {
       var value = params.get(key);
-      if (value) state[key] = value;
+      if (value) filterState[key] = value;
     });
-
-    function validValue(kind, value) {
-      var group = document.querySelector('[data-filter-group="' + kind + '"]');
-      if (!group) return false;
-      return Array.prototype.some.call(group.querySelectorAll('[data-value]'), function (chip) {
-        return chip.getAttribute('data-value') === value;
-      });
-    }
     ['form', 'stone'].forEach(function (key) {
-      if (!validValue(key, state[key])) state[key] = 'all';
+      var group = document.querySelector('[data-filter-group="' + key + '"]');
+      var valid = group && Array.prototype.some.call(group.querySelectorAll('[data-value]'), function (chip) {
+        return chip.getAttribute('data-value') === filterState[key];
+      });
+      if (!valid) filterState[key] = 'all';
     });
-
-    function apply(push) {
-      var shown = 0;
-      cards.forEach(function (card) {
-        var ok = (state.form === 'all' || card.getAttribute('data-form') === state.form) &&
-                 (state.stone === 'all' || card.getAttribute('data-stone') === state.stone);
-        card.hidden = !ok;
-        if (ok) shown += 1;
-      });
-
-      document.querySelectorAll('[data-filter-group]').forEach(function (group) {
-        var kind = group.getAttribute('data-filter-group');
-        group.querySelectorAll('[data-value]').forEach(function (chip) {
-          chip.setAttribute('aria-pressed', String(chip.getAttribute('data-value') === state[kind]));
-        });
-      });
-
-      var countNode = document.querySelector('[data-result-count]');
-      if (countNode) {
-        countNode.textContent = shown === 0 ? 'No pieces match this combination' :
-          shown + (shown === 1 ? ' piece' : ' pieces');
-      }
-      var empty = document.querySelector('[data-filter-empty]');
-      if (empty) empty.hidden = shown !== 0;
-      grid.hidden = shown === 0;
-
-      var url = new URL(window.location.href);
-      ['form', 'stone'].forEach(function (key) {
-        if (state[key] === 'all') url.searchParams.delete(key);
-        else url.searchParams.set(key, state[key]);
-      });
-      if (push !== false) window.history.replaceState({}, '', url.toString());
-    }
 
     document.addEventListener('click', function (event) {
       var chip = event.target.closest('[data-filter-group] [data-value]');
       if (!chip) return;
       var kind = chip.closest('[data-filter-group]').getAttribute('data-filter-group');
-      state[kind] = chip.getAttribute('data-value');
-      apply();
+      filterState[kind] = chip.getAttribute('data-value');
+      applyFilters();
     });
 
-    var reset = document.querySelector('[data-filter-reset]');
-    if (reset) {
+    document.querySelectorAll('[data-filter-reset]').forEach(function (reset) {
       reset.addEventListener('click', function () {
-        state.form = 'all';
-        state.stone = 'all';
-        apply();
-        var first = document.querySelector('[data-filter-group] [data-value]');
-        if (first) first.focus();
+        filterState = { form: 'all', stone: 'all' };
+        applyFilters();
       });
-    }
+    });
 
-    apply(false);
+    applyFilters(false);
   }
 
   /* ------------------------------------------------------------ product page */
-  function initProductPage() {
-    var form = document.querySelector('[data-add-form]');
-    if (!form) return;
-    form.addEventListener('submit', function (event) {
+  function wireAddForm() {
+    document.addEventListener('submit', function (event) {
+      var form = event.target.closest('[data-add-form]');
+      if (!form) return;
       event.preventDefault();
-      var slug = form.getAttribute('data-add-form');
+      var id = form.getAttribute('data-add-form');
       var qtyInput = form.querySelector('[data-qty]');
       var qty = Math.max(1, Math.min(MAX_QTY, parseInt(qtyInput && qtyInput.value, 10) || 1));
-      addToCart(slug, qty);
+      addToCart(id, qty);
       var name = form.getAttribute('data-name') || 'Item';
       announce(name + (qty > 1 ? ' × ' + qty : '') + ' added to your cart.');
       var note = form.querySelector('.add-note');
       if (note) note.textContent = 'Added to your cart \u2713';
       toast('Added to your cart.', '/shop/cart.html', 'View cart');
     });
+  }
+
+  function initProductPageView() {
+    var root = document.querySelector('[data-product-page]');
+    if (!root) return;
+
+    var id = new URLSearchParams(window.location.search).get('id');
+    loadProducts().then(function (map) {
+      var product = id ? map[id] : null;
+      if (!product) {
+        root.innerHTML = '<div class="empty-state" style="margin:2rem 0 4rem;">'
+          + '<div class="star-divider" aria-hidden="true">✦</div>'
+          + '<p>That piece isn’t in the shop right now.</p>'
+          + '<a class="btn" href="/shop/">Browse the collection</a></div>';
+        document.title = 'Piece not found ✦ Sacred HaLo';
+        return;
+      }
+      renderProductPage(root, product, map);
+    });
+  }
+
+  function renderProductPage(root, product, map) {
+    var id = product.id;
+    var formSlug = slugifyName(product.form);
+
+    document.title = product.name + ' ✦ Sacred HaLo';
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', (product.summary + ' ' + (product.description || '')).slice(0, 158));
+
+    var crumbs = el('nav', { className: 'breadcrumbs', 'aria-label': 'Breadcrumb' });
+    crumbs.innerHTML = '<ol>'
+      + '<li><a href="/">Home</a></li>'
+      + '<li><a href="/shop/">Shop</a></li>'
+      + '<li><a href="/shop/?form=' + encodeURIComponent(formSlug) + '">' + escapeHtml(product.form) + '</a></li>'
+      + '<li><span aria-current="page">' + escapeHtml(product.name) + '</span></li>'
+      + '</ol>';
+
+    var visual = el('div', { className: 'product-visual' });
+    if (product.in_stock === false) {
+      visual.appendChild(el('span', { className: 'product-card__badge', text: 'Sold out' }));
+    } else if (product.badge) {
+      visual.appendChild(el('span', { className: 'product-card__badge', text: product.badge }));
+    }
+    if (product.images && product.images.length) {
+      visual.appendChild(el('img', {
+        src: product.images[0],
+        alt: product.name + ' — ' + product.stone + ' from Sacred HaLo'
+      }));
+    } else {
+      visual.appendChild(stoneTile(product));
+      visual.appendChild(el('p', { className: 'photo-note', html: '<span aria-hidden="true">✦</span> Photograph coming soon' }));
+    }
+
+    var details = el('dl', { className: 'detail-list' });
+    [['Stone', product.stone], ['Form', product.form], ['Size', product.size], ['Origin', product.origin]]
+      .forEach(function (pair) {
+        if (!pair[1]) return;
+        details.appendChild(el('div', null, [
+          el('dt', { text: pair[0] }),
+          el('dd', { text: pair[1] })
+        ]));
+      });
+
+    var purchase;
+    if (product.in_stock === false) {
+      purchase = el('div', { className: 'soldout-panel' }, [
+        el('p', { className: 'stock-note', text: 'Sold out — this piece has found its home.' }),
+        el('p', { html: 'New stones arrive often. <a class="text-link" href="/shop/">See what’s available</a>, or '
+          + '<a class="text-link" href="mailto:hello@sacredhaloconnection.com?subject=' + encodeURIComponent('Question about the ' + product.name) + '">ask me about something similar</a>.' })
+      ]);
+    } else {
+      var form = el('form', { className: 'add-form', 'data-add-form': id, 'data-name': product.name });
+      var qtyField = el('div', { className: 'qty-field' }, [
+        el('label', { for: 'qty', text: 'Quantity' }),
+        el('input', {
+          className: 'qty-input', id: 'qty', name: 'qty', type: 'number',
+          inputmode: 'numeric', 'data-qty': '1', value: '1', min: '1', max: String(MAX_QTY), step: '1'
+        })
+      ]);
+      form.appendChild(qtyField);
+      form.appendChild(el('button', { className: 'btn', type: 'submit', text: 'Add to cart' }));
+
+      purchase = el('div', null, [
+        form,
+        el('p', { className: 'add-note', role: 'status' }),
+        el('p', { style: 'font-size:.9rem; margin-top:.35rem;' }, [
+          el('a', { className: 'text-link', href: '/shop/cart.html', text: 'View cart' }),
+          document.createTextNode(' · '),
+          el('a', { className: 'text-link', href: '/shop/', text: 'Keep browsing' })
+        ])
+      ]);
+    }
+
+    var accordion = el('div', { className: 'accordion', html:
+      '<details open><summary>Shipping &amp; pickup</summary><div class="panel">'
+      + '<p>Orders ship from Idaho within 3–5 business days. Shipping is $6 flat, and free on orders over $75.</p>'
+      + '<p>Local pickup is free in the Treasure Valley — choose pickup at checkout and I’ll email you a time and place.</p>'
+      + '</div></details>'
+      + '<details><summary>Returns</summary><div class="panel">'
+      + '<p>Every piece is chosen individually, so crystals are final sale. If something arrives damaged, send me a photo within five days of delivery and I’ll make it right.</p>'
+      + '</div></details>'
+      + '<details><summary>Caring for your stone</summary><div class="panel">'
+      + '<p>Warm water and a soft cloth are enough for most stones. Keep selenite, gypsum and other soft stones dry — they dissolve in water. Store away from long, direct sun, which can fade colour over time.</p>'
+      + '</div></details>'
+      + '<details><summary>What arrives</summary><div class="panel">'
+      + '<p>Each order is wrapped by hand, with a card naming your stone and the intention you chose. Colour, shape and size vary slightly from the photographs — that variation is part of the piece.</p>'
+      + '</div></details>' });
+
+    var info = el('div', { className: 'product-info' }, [
+      el('p', { className: 'eyebrow product-stone', text: product.stone }),
+      el('h1', { text: product.name }),
+      el('p', { className: 'price-lg', text: fmt(priceCents(product)) }),
+      el('p', { className: 'lede', text: product.summary }),
+      el('p', { className: 'description', text: product.description }),
+      product.intention ? el('p', { className: 'intention', text: product.intention }) : null,
+      details,
+      purchase,
+      accordion
+    ]);
+
+    root.innerHTML = '';
+    root.appendChild(crumbs);
+    root.appendChild(el('div', { className: 'product-detail' }, [visual, info]));
+
+    var relatedGrid = document.querySelector('[data-related-grid]');
+    var relatedSection = document.querySelector('[data-related]');
+    if (relatedGrid) {
+      var others = uniqueProducts(map).filter(function (item) { return item.id !== product.id; });
+      var sameStone = others.filter(function (item) { return item.stone === product.stone; });
+      var sameForm = others.filter(function (item) { return item.form === product.form && sameStone.indexOf(item) === -1; });
+      var picked = sameStone.concat(sameForm).concat(others.filter(function (item) {
+        return sameStone.indexOf(item) === -1 && sameForm.indexOf(item) === -1;
+      })).slice(0, 3);
+      relatedGrid.innerHTML = '';
+      picked.forEach(function (item) { relatedGrid.appendChild(cardElement(item)); });
+      if (relatedSection) relatedSection.hidden = picked.length === 0;
+    }
+
+    announce(product.name + ' loaded.');
   }
 
   /* -------------------------------------------------------------------- cart */
@@ -361,11 +656,11 @@
           });
 
           root.appendChild(el('li', { className: 'cart-row' }, [
-            el('a', { href: '/shop/p/' + slug + '/', 'aria-hidden': 'true', tabindex: '-1' }, [stoneTile(p)]),
+            el('a', { href: '/shop/product.html?id=' + encodeURIComponent(p.id), 'aria-hidden': 'true', tabindex: '-1' }, [media(p)]),
             el('div', null, [
               el('div', { className: 'cart-row__meta', text: p.in_stock === false ? 'Sold out' : p.stone }),
               el('div', { className: 'cart-row__name' }, [
-                el('a', { href: '/shop/p/' + slug + '/', text: p.name })
+                el('a', { href: '/shop/product.html?id=' + encodeURIComponent(p.id), text: p.name })
               ]),
               el('div', { className: 'price', style: 'margin-top:.35rem', text: fmt(priceCents(p)) })
             ]),
@@ -772,8 +1067,22 @@
   function start() {
     syncBadge();
     wireAddButtons();
-    initFilters();
-    initProductPage();
+    wireAddForm();
+    initProductPageView();
+
+    // The shop grid comes from the live catalogue; without one (or before it
+    // answers) the server-rendered fallback in index.html stays as it is.
+    var grid = document.querySelector('[data-product-grid]');
+    if (grid) {
+      loadProducts().then(function (map) {
+        if (catalogueLive) {
+          renderShopGrid(map);
+          renderChips(map);
+        }
+        initFilters();
+      });
+    }
+
     initCartPage();
     initCheckoutPage();
 

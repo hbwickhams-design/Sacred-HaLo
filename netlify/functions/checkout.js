@@ -12,7 +12,7 @@
  * so a customer cannot change what a stone costs.
  */
 
-const PRODUCTS_PATH = '/shop/products.json';
+const { readCatalogue, findProduct } = require('./_catalogue');
 const CURRENCY = 'usd';
 
 function json(statusCode, body) {
@@ -57,20 +57,12 @@ exports.handler = async (event) => {
   if (!wanted.length) return json(400, { ok: false, error: 'empty_cart' });
 
   const base = siteUrl(event);
-  const catalogueResponse = await fetch(base + PRODUCTS_PATH);
-  if (!catalogueResponse.ok) return json(502, { ok: false, error: 'catalogue_unavailable' });
-  const catalogue = await catalogueResponse.json();
-  const bySlug = {};
-  (catalogue.products || []).forEach((product) => {
-    const slug =
-      product.slug ||
-      String(product.name || '')
-        .toLowerCase()
-        .replace(/&/g, 'and')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-    bySlug[slug] = product;
-  });
+  let catalogue;
+  try {
+    catalogue = (await readCatalogue(event)).products;
+  } catch (error) {
+    return json(502, { ok: false, error: 'catalogue_unavailable' });
+  }
 
   const params = new URLSearchParams();
   params.set('mode', 'payment');
@@ -82,7 +74,7 @@ exports.handler = async (event) => {
   let line = 0;
   let subtotal = 0;
   for (const item of wanted) {
-    const product = bySlug[item && item.slug];
+    const product = findProduct(catalogue, item && item.slug);
     const qty = Math.min(Math.max(parseInt(item && item.qty, 10) || 0, 1), 20);
     if (!product || product.in_stock === false) continue;
     const amount = Math.round(Number(product.price) * 100);

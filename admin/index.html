@@ -3,12 +3,224 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex">
-  <title>Sacred HaLo — Shop admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Inventory ✦ Sacred HaLo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-  <!-- Netlify Identity handles the login; Decap CMS edits the shop files in git. -->
-  <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
-  <script src="https://unpkg.com/decap-cms@^3.6.4/dist/decap-cms.js"></script>
+  <a class="adm-skip" href="#adm-main">Skip to content</a>
+
+  <header class="adm-top">
+    <a class="adm-brand" href="/shop/" title="Open the shop">
+      <img src="/images/sacred-halo-logo-transparent.png" alt="Sacred HaLo" width="1024" height="572">
+    </a>
+    <span class="adm-top__label">Crystal inventory</span>
+    <button type="button" class="adm-link" id="logout" hidden>Sign out</button>
+  </header>
+
+  <main id="adm-main" class="adm-main">
+    <p role="status" data-live class="visually-hidden"></p>
+
+    <!-- ---------------------------------------------------------- setup -->
+    <section id="setup-view" class="adm-shell" hidden>
+      <div class="adm-card adm-narrow">
+        <p class="adm-eyebrow">One step first</p>
+        <h1>The back office needs a password</h1>
+        <p class="adm-lede">Add <code>ADMIN_PASSWORD</code> in Netlify → Site configuration → Environment variables, then redeploy. After that this page asks for it and opens your inventory.</p>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- login -->
+    <section id="login-view" class="adm-shell" hidden>
+      <div class="adm-card adm-login">
+        <div class="adm-star" aria-hidden="true">✦</div>
+        <h1>Welcome back</h1>
+        <p class="adm-lede">Enter the shop password to open your inventory.</p>
+        <form id="login-form" novalidate>
+          <label class="adm-field">
+            <span>Password</span>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+          </label>
+          <p class="adm-error" id="login-error" role="alert"></p>
+          <button class="adm-btn adm-btn--primary adm-btn--block" type="submit" id="login-submit">Open inventory</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------- list -->
+    <section id="list-view" class="adm-shell" hidden>
+      <div class="adm-head">
+        <div>
+          <p class="adm-eyebrow">Crystal shop</p>
+          <h1>Your crystals</h1>
+          <p class="adm-sub" id="count">&#160;</p>
+        </div>
+        <button type="button" class="adm-btn adm-btn--primary" id="add">
+          <span aria-hidden="true">+</span> Add crystal
+        </button>
+      </div>
+
+      <div id="products" class="adm-list" aria-live="polite"></div>
+
+      <div id="empty" class="adm-empty" hidden>
+        <div class="adm-star" aria-hidden="true">✦</div>
+        <h2>No crystals yet</h2>
+        <p>Add your first piece and it appears in the shop right away.</p>
+        <button type="button" class="adm-btn adm-btn--primary" id="empty-add">Add your first crystal</button>
+      </div>
+
+      <p class="adm-footnote">Changes save to the shop immediately. There is nothing to publish.</p>
+    </section>
+
+    <!-- ----------------------------------------------------------- form -->
+    <section id="form-view" class="adm-shell" hidden>
+      <button type="button" class="adm-back" id="back"><span aria-hidden="true">←</span> Back to the list</button>
+      <div class="adm-head adm-head--form">
+        <div>
+          <p class="adm-eyebrow">Crystal</p>
+          <h1 id="form-title">Add a crystal</h1>
+        </div>
+      </div>
+
+      <form id="crystal-form" class="adm-card adm-form" novalidate>
+        <input type="hidden" id="product-id">
+
+        <section class="adm-section">
+          <h2 class="adm-legend">Photo</h2>
+          <p class="adm-hint">The first one is the shop thumbnail. Portrait photos (4:5) look best.</p>
+          <div class="adm-photos" id="photos"></div>
+          <label class="adm-upload">
+            <input type="file" id="photo-input" accept="image/*" multiple hidden>
+            <span aria-hidden="true">＋</span> Add photos
+          </label>
+        </section>
+
+        <section class="adm-section">
+          <h2 class="adm-legend">Name &amp; price</h2>
+          <div class="adm-grid">
+            <label class="adm-field">
+              <span>Name</span>
+              <input type="text" id="f-name" name="name" required maxlength="120" placeholder="Rose Quartz Tumble">
+            </label>
+
+            <label class="adm-field">
+              <span>Price (USD)</span>
+              <input type="number" id="f-price" name="price" min="1" step="0.01" inputmode="decimal" required placeholder="24.00">
+            </label>
+          </div>
+        </section>
+
+        <details class="adm-more" id="more-details">
+          <summary>
+            <span class="adm-more__label">More details</span>
+            <em>stone, size, description, category, featured</em>
+          </summary>
+
+          <div class="adm-more__body">
+            <div class="adm-grid">
+              <label class="adm-field">
+                <span>Category</span>
+                <select id="f-form" name="form">
+                  <option>Tumbles</option>
+                  <option>Towers &amp; Points</option>
+                  <option>Palm Stones</option>
+                  <option>Spheres</option>
+                  <option>Crystal Bracelets</option>
+                </select>
+              </label>
+
+              <label class="adm-field">
+                <span>Stone</span>
+                <input type="text" id="f-stone" name="stone" list="stone-list" maxlength="60" placeholder="Rose Quartz">
+                <datalist id="stone-list">
+                  <option>Rose Quartz</option>
+                  <option>Amethyst</option>
+                  <option>Clear Quartz</option>
+                  <option>Selenite</option>
+                  <option>Black Obsidian</option>
+                  <option>Green Aventurine</option>
+                  <option>Moonstone</option>
+                  <option>Citrine</option>
+                  <option>Labradorite</option>
+                  <option>Fluorite</option>
+                  <option>Smoky Quartz</option>
+                  <option>Tiger Eye</option>
+                </datalist>
+              </label>
+
+              <label class="adm-field">
+                <span>Size</span>
+                <input type="text" id="f-size" name="size" maxlength="80" placeholder="Approx. 3/4–1 inch">
+              </label>
+
+              <label class="adm-field">
+                <span>Origin</span>
+                <input type="text" id="f-origin" name="origin" maxlength="80" placeholder="Madagascar">
+              </label>
+
+              <label class="adm-field adm-span2">
+                <span>Short line <em>shown on the card</em></span>
+                <input type="text" id="f-summary" name="summary" maxlength="200" placeholder="A soft pink stone for the heart.">
+              </label>
+
+              <label class="adm-field adm-span2">
+                <span>Description</span>
+                <textarea id="f-description" name="description" rows="5" maxlength="2000" placeholder="A smooth, palm-sized tumble…"></textarea>
+              </label>
+
+              <label class="adm-field adm-span2">
+                <span>Intention <em>optional</em></span>
+                <input type="text" id="f-intention" name="intention" maxlength="200" placeholder="For self-compassion and a gentler opening.">
+              </label>
+
+              <label class="adm-field">
+                <span>Badge <em>optional</em></span>
+                <input type="text" id="f-badge" name="badge" maxlength="40" placeholder="One of a kind">
+              </label>
+            </div>
+
+            <div class="adm-switches">
+              <label class="adm-switch">
+                <input type="checkbox" id="f-in-stock" checked>
+                <span class="adm-switch__track" aria-hidden="true"><span class="adm-switch__dot"></span></span>
+                <span class="adm-switch__text"><strong>In stock</strong><em>Off keeps the page but marks it Sold out.</em></span>
+              </label>
+              <label class="adm-switch">
+                <input type="checkbox" id="f-featured">
+                <span class="adm-switch__track" aria-hidden="true"><span class="adm-switch__dot"></span></span>
+                <span class="adm-switch__text"><strong>Featured</strong><em>Leads the shop grid.</em></span>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <p class="adm-error" id="form-error" role="alert"></p>
+
+        <div class="adm-form-actions">
+          <button type="button" class="adm-btn adm-btn--ghost" id="cancel">Cancel</button>
+          <button type="submit" class="adm-btn adm-btn--primary" id="save">Save crystal</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- delete confirmation -->
+  <div class="adm-modal" id="modal" hidden>
+    <div class="adm-modal__panel" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-body">
+      <h2 id="modal-title">Remove this crystal?</h2>
+      <p id="modal-body">It disappears from the shop straight away. This can’t be undone.</p>
+      <div class="adm-modal__actions">
+        <button type="button" class="adm-btn adm-btn--ghost" id="modal-cancel">Keep it</button>
+        <button type="button" class="adm-btn adm-btn--danger" id="modal-confirm">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="adm-toast" id="toast" role="status" hidden></div>
+
+  <script src="/admin/admin.js" defer></script>
 </body>
 </html>
