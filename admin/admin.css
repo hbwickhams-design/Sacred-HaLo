@@ -632,3 +632,12 @@ h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ----------------------------------------------------------------- payments */
+.adm-pay { margin-top: 2rem; }
+.adm-pay__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.adm-pay__head h2 { margin: 0.2rem 0 0; font-family: var(--serif, 'Cormorant Garamond', serif); font-size: 1.5rem; font-weight: 400; }
+.adm-pay__state { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.35rem 0.7rem; border-radius: 999px; background: #F1EEE4; color: #6b6b63; }
+.adm-pay__state.is-on { background: #E4EDE2; color: #3F5540; }
+.adm-pay__form { margin-top: 1rem; }
+.adm-pay__form .adm-form-actions { position: static; margin: 1rem 0 0; padding: 0; border: 0; background: none; backdrop-filter: none; }

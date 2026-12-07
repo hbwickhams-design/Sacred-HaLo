@@ -8,6 +8,8 @@
  * POST { action: 'save', product, images }          (signed in)
  * POST { action: 'delete', id }                     (signed in)
  * POST { action: 'purge_sold_out' }                  (signed in)
+ * GET  ?action=payments   → { stripe: { configured, mode, masked, source } }
+ * POST { action: 'save_payment', stripeSecretKey }    (signed in)
  */
 
 const crypto = require('crypto');
@@ -21,6 +23,7 @@ const {
   IMAGE_STORE
 } = require('./_catalogue');
 const auth = require('./_auth');
+const { readSettings, writeSettings, stripeSecret, looksLikeStripeKey, keyMode, maskKey } = require('./_settings');
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_IMAGES = 6;
@@ -194,6 +197,20 @@ exports.handler = async (event) => {
     if (action === 'session') {
       return auth.json(200, { configured: auth.configured(), authenticated: auth.isAuthenticated(event) });
     }
+    if (action === 'payments') {
+      if (!auth.isAuthenticated(event)) return auth.json(401, { error: 'unauthorized' });
+      const key = await stripeSecret(event);
+      const settings = await readSettings(event);
+      return auth.json(200, {
+        stripe: {
+          configured: Boolean(key),
+          mode: keyMode(key),
+          masked: key ? maskKey(key) : '',
+          source: process.env.STRIPE_SECRET_KEY ? 'netlify' : settings.stripeSecretKey ? 'admin' : null
+        }
+      });
+    }
+
     if (action === 'list') {
       if (!auth.isAuthenticated(event)) return auth.json(401, { error: 'unauthorized' });
       const { products } = await readCatalogue(event);
@@ -234,6 +251,27 @@ exports.handler = async (event) => {
       const result = await saveProduct(event, body);
       if (result.error) return auth.json(result.status || 400, { error: result.error });
       return auth.json(200, { ok: true, product: result.product, count: result.count });
+    }
+
+    if (action === 'save_payment') {
+      const key = String(body.stripeSecretKey || '').trim();
+      if (!key) {
+        await writeSettings(event, { stripeSecretKey: '' });
+        return auth.json(200, { ok: true, stripe: { configured: false, mode: null, masked: '', source: null } });
+      }
+      if (!looksLikeStripeKey(key)) {
+        return auth.json(400, { error: 'bad_stripe_key' });
+      }
+      const settings = await writeSettings(event, { stripeSecretKey: key });
+      return auth.json(200, {
+        ok: true,
+        stripe: {
+          configured: true,
+          mode: keyMode(key),
+          masked: maskKey(settings.stripeSecretKey),
+          source: process.env.STRIPE_SECRET_KEY ? 'netlify' : 'admin'
+        }
+      });
     }
 
     if (action === 'purge_sold_out') {
