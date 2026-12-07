@@ -65,6 +65,7 @@
           h('p', null, 'Start a draft. Nothing is published by this helper.'),
           button('Draft from a message', () => this.start('quick')),
           button('Ask me one question at a time', () => this.start('guide')),
+          h(window.ShopPhotoEditor),
           notice && h('p', { role: 'status' }, notice),
           mode && prompt && h('div', null,
             h('label', { htmlFor: 'inventory-helper-answer', style: { display: 'block', marginTop: '10px' } }, prompt),
