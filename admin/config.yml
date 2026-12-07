@@ -25,7 +25,7 @@ collections:
         fields:
           - label: Products
             name: products
-            widget: list
+            widget: inventory-helper
             identifier_field: name
             summary: "{{fields.name}} — ${{fields.price}}"
             label_singular: Crystal
