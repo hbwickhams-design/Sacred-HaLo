@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/admin.css?v=20261207c">
 </head>
 <body>
   <a class="adm-skip" href="#adm-main">Skip to content</a>
@@ -74,6 +74,35 @@
         <p>Add your first piece and it appears in the shop right away.</p>
         <button type="button" class="adm-btn adm-btn--primary" id="empty-add">Add your first crystal</button>
       </div>
+
+      <section class="adm-card adm-pay" id="payments-card" hidden>
+        <div class="adm-pay__head">
+          <div>
+            <p class="adm-eyebrow">Card payments</p>
+            <h2>Stripe</h2>
+          </div>
+          <p class="adm-pay__state" id="pay-state">Checking…</p>
+        </div>
+        <p class="adm-hint" id="pay-hint">
+          Paste your Stripe secret key here and customers can pay by card at checkout. Until then they send an
+          order request and you reply with a payment link.
+        </p>
+        <form id="pay-form" class="adm-pay__form" novalidate>
+          <label class="adm-field adm-span2">
+            <span>Stripe secret key <em>starts with sk_test_ or sk_live_</em></span>
+            <input type="password" id="pay-key" autocomplete="off" spellcheck="false" placeholder="sk_live_…">
+          </label>
+          <div class="adm-form-actions">
+            <button type="button" class="adm-btn adm-btn--ghost" id="pay-clear" hidden>Turn card payments off</button>
+            <button type="submit" class="adm-btn adm-btn--primary" id="pay-save">Save key</button>
+          </div>
+          <p class="adm-error" id="pay-error" role="alert"></p>
+        </form>
+        <p class="adm-hint">
+          Find it at <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">dashboard.stripe.com/apikeys</a>
+          → <strong>Secret key → Reveal</strong>. Test keys take practice payments; live keys take real ones.
+        </p>
+      </section>
 
       <p class="adm-footnote">
         <strong>Every switch and every edit saves as you make it</strong> — that is why there is no Save button on this
@@ -227,6 +256,6 @@
 
   <div class="adm-toast" id="toast" role="status" hidden></div>
 
-  <script src="/admin/admin.js" defer></script>
+  <script src="/admin/admin.js?v=20261207c" defer></script>
 </body>
 </html>

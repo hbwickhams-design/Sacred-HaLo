@@ -134,6 +134,7 @@
   function renderList() {
     var root = $('#products');
     root.innerHTML = '';
+    loadPayments();
 
     var count = state.products.length;
     $('#count').textContent = count === 1 ? '1 crystal in the shop' : count + ' crystals in the shop';
@@ -283,6 +284,77 @@
       toast(error && error.message === 'save_not_persisted' ? 'Not saved — toggle it again' : 'Could not save that change');
     }
   }
+
+  /* -------------------------------------------------------------- payments */
+  function paintPayments(stripe) {
+    var state = $('#pay-state');
+    var clear = $('#pay-clear');
+    var key = $('#pay-key');
+    if (!state) return;
+
+    var on = Boolean(stripe && stripe.configured);
+    state.textContent = on
+      ? (stripe.mode === 'live' ? 'On · live' : 'On · test mode')
+      : 'Off · order requests';
+    state.classList.toggle('is-on', on);
+    if (clear) clear.hidden = !on;
+    if (key) {
+      key.value = '';
+      key.placeholder = on ? (stripe.masked || 'Key saved') : 'sk_live_…';
+    }
+  }
+
+  async function loadPayments() {
+    var card = $('#payments-card');
+    if (!card) return;
+    card.hidden = false;
+    try {
+      var data = await api('/api/admin?action=payments');
+      paintPayments(data.stripe);
+    } catch (error) {
+      paintPayments(null);
+    }
+  }
+
+  async function savePaymentKey(value) {
+    var error = $('#pay-error');
+    var button = $('#pay-save');
+    if (error) error.textContent = '';
+    if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+    try {
+      var data = await api('/api/admin', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'save_payment', stripeSecretKey: value })
+      });
+      paintPayments(data.stripe);
+      toast(data.stripe.configured ? 'Card payments are on' : 'Card payments are off');
+      announce(data.stripe.configured ? 'Card payments switched on.' : 'Card payments switched off.');
+    } catch (err) {
+      if (error) {
+        error.textContent = err.message === 'bad_stripe_key'
+          ? 'That does not look like a Stripe secret key — it should start with sk_test_ or sk_live_.'
+          : 'Could not save the key just now. Try again.';
+      }
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Save key'; }
+    }
+  }
+
+  (function wirePayments() {
+    var form = $('#pay-form');
+    if (!form) return;
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var value = ($('#pay-key').value || '').trim();
+      if (!value) {
+        $('#pay-error').textContent = 'Paste the key first — or use Turn card payments off.';
+        return;
+      }
+      savePaymentKey(value);
+    });
+    var clear = $('#pay-clear');
+    if (clear) clear.addEventListener('click', function () { savePaymentKey(''); });
+  })();
 
   /* ------------------------------------------------------------------ form */
   function openForm(product) {

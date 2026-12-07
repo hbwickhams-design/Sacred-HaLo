@@ -13,6 +13,7 @@
  */
 
 const { readCatalogue, findProduct } = require('./_catalogue');
+const { stripeSecret } = require('./_settings');
 const CURRENCY = 'usd';
 
 function json(statusCode, body) {
@@ -37,13 +38,13 @@ exports.handler = async (event) => {
     return json(405, { ok: false, error: 'method_not_allowed' });
   }
 
-  const secret = process.env.STRIPE_SECRET_KEY;
+  const secret = await stripeSecret(event);
   if (!secret) {
     return json(501, {
       ok: false,
       configured: false,
       error: 'stripe_not_configured',
-      hint: 'Set STRIPE_SECRET_KEY in Netlify environment variables, then set mode to "stripe" in shop-config.js.'
+      hint: 'Paste a Stripe secret key into Crystal inventory → Card payments, or set STRIPE_SECRET_KEY in Netlify.'
     });
   }
 
