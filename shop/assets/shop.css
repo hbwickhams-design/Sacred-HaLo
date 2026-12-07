@@ -645,6 +645,36 @@ h3 { font-size: 1.4rem; font-weight: 600; }
 }
 .product-visual .stone-tile { aspect-ratio: 4 / 5; }
 .product-visual img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+
+/* Extra photos of the same piece, under the main photograph. */
+.product-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-top: 1px solid #EDE8DA;
+  background: var(--white);
+}
+.product-thumbs__btn {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid #DCD5C4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 150ms ease, border-color 150ms ease;
+}
+.product-thumbs__btn img { width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.product-thumbs__btn:hover { opacity: 1; }
+.product-thumbs__btn.is-active { opacity: 1; border-color: var(--deep-sage); box-shadow: 0 0 0 1px var(--deep-sage); }
+.product-thumbs__btn:focus-visible { outline: 2px solid var(--deep-sage); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .product-thumbs__btn { width: 54px; height: 54px; }
+}
 .photo-note {
   display: flex;
   align-items: center;
