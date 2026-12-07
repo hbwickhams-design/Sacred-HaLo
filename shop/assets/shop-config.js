@@ -4,9 +4,11 @@
    ========================================================================== */
 
 window.SHALO_SHOP = {
-  // 'order-request': collect the order and send it by email (works today, no keys).
-  // 'stripe': hand the cart to Stripe Checkout through /api/checkout (needs STRIPE_SECRET_KEY).
-  mode: 'order-request',
+  // 'auto': card payment through Stripe Checkout the moment STRIPE_SECRET_KEY is
+  //         set in Netlify; until then the order-request flow runs instead.
+  // 'order-request': always collect the order and email it (no card payment).
+  // 'stripe': always card payment (needs STRIPE_SECRET_KEY; never falls back).
+  mode: 'auto',
 
   email: 'hello@sacredhaloconnection.com',
   phone: '(208) 559-3231',

@@ -11,6 +11,9 @@
   var EMAIL = CFG.email || 'hello@sacredhaloconnection.com';
   var FREE_OVER = typeof CFG.freeShippingOver === 'number' ? CFG.freeShippingOver : 7500;
   var SHIP_FLAT = typeof CFG.shippingFlat === 'number' ? CFG.shippingFlat : 600;
+  // Wording follows the payment path: card payment once Stripe is live, the
+  // order request until then.
+  var SUBMIT_LABEL = CFG.mode === 'stripe' ? 'Pay by card' : CFG.mode === 'auto' ? 'Place order' : 'Place order request';
   var MAX_QTY = 20;
 
   var money = new Intl.NumberFormat('en-US', {
@@ -873,7 +876,7 @@
         var submit = form.querySelector('[type="submit"]');
         if (submit) {
           submit.disabled = soldOut;
-          submit.textContent = soldOut ? 'Please update your cart' : 'Place order request';
+          submit.textContent = soldOut ? 'Please update your cart' : SUBMIT_LABEL;
         }
         if (soldOut) {
           summaryRoot.appendChild(el('p', {
@@ -1081,44 +1084,75 @@
         }
       };
 
-      if (CFG.mode === 'stripe') {
-        fetch(CFG.stripeEndpoint || '/api/checkout', {
+      var resetButton = function () {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = SUBMIT_LABEL; }
+      };
+
+      // Card payment. In 'auto' mode an unconfigured Stripe simply hands over to
+      // the order request below, so setting the key switches the shop over
+      // without anyone touching the code.
+      var payWithStripe = function () {
+        return fetch(CFG.stripeEndpoint || '/api/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: payload.items })
-        }).then(function (res) { return res.json(); }).then(function (data) {
-          if (data && data.url) { window.location.href = data.url; return; }
-          throw new Error((data && data.error) || 'checkout unavailable');
-        }).catch(function () {
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Place order request'; }
+          body: JSON.stringify({
+            items: payload.items,
+            fulfillment: payload.fulfillment,
+            ref: payload.ref
+          })
+        }).then(function (res) { return res.json().catch(function () { return {}; }); })
+          .then(function (data) {
+            if (data && data.url) {
+              window.location.href = data.url;
+              return 'redirected';
+            }
+            return (data && data.error) || 'unavailable';
+          })
+          .catch(function () { return 'unavailable'; });
+      };
+
+      var sendOrderRequest = function () {
+        var endpoint = CFG.orderEndpoint;
+        var finish = function (emailed) {
+          resetButton();
+          done(emailed);
+        };
+        if (!endpoint) { finish(false); return; }
+
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function (res) { return res.json().catch(function () { return {}; }); })
+          .then(function (data) { finish(Boolean(data && data.emailed)); })
+          .catch(function () { finish(false); });
+      };
+
+      if (CFG.mode === 'stripe') {
+        payWithStripe().then(function (result) {
+          if (result === 'redirected') return;
+          resetButton();
           var box = form.querySelector('[data-error-summary]');
           if (box) {
             box.hidden = false;
             box.innerHTML = '';
-            box.appendChild(el('h2', { text: 'Online payment is not switched on yet' }));
-            box.appendChild(el('p', { text: 'Please use the order request instead \u2014 I\u2019ll send you a secure payment link with your confirmation.' }));
+            box.appendChild(el('h2', { text: 'Card payment is not available just now' }));
+            box.appendChild(el('p', { text: 'Please place an order request instead \u2014 you will get a secure payment link with your confirmation.' }));
           }
           form.setAttribute('data-fallback', 'true');
         });
         return;
       }
 
-      // Default: order-request. Try the email endpoint; fall back to the customer's
-      // own mail app when the endpoint is not configured on this host.
-      var endpoint = CFG.orderEndpoint;
-      var finish = function (emailed) {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Place order request'; }
-        done(emailed);
-      };
-      if (!endpoint) { finish(false); return; }
+      if (CFG.mode === 'auto') {
+        payWithStripe().then(function (result) {
+          if (result === 'redirected') return;
+          sendOrderRequest();
+        });
+        return;
+      }
 
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).then(function (res) { return res.json().catch(function () { return {}; }); })
-        .then(function (data) { finish(Boolean(data && data.emailed)); })
-        .catch(function () { finish(false); });
+      sendOrderRequest();
     });
   }
 
