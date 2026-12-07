@@ -27,6 +27,7 @@ exports.handler = async (event) => {
         siteID: Boolean(ctx.siteID),
         token: Boolean(ctx.token),
         edge: ctx.edgeURL ? String(ctx.edgeURL).slice(0, 60) : null,
+        url: ctx.url ? String(ctx.url).slice(0, 90) : null,
         api: ctx.apiURL ? String(ctx.apiURL).slice(0, 60) : null,
         keys: Object.keys(ctx)
       }

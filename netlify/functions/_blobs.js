@@ -71,40 +71,39 @@ function createLocalStore(storeName) {
 }
 
 /* ------------------------------------------------------------- netlify cloud */
-async function cloudRequest(ctx, method, storeName, key, { body, metadata } = {}) {
-  if (!ctx || !ctx.siteID || !ctx.token) throw new Error('blobs_unavailable');
-
-  const suffix = `/${ctx.siteID}/${storeName}${key ? '/' + encodeURIComponent(key) : ''}`;
+function buildUrl(ctx, storeName, key) {
+  const suffix = '/' + storeName + (key ? '/' + encodeURIComponent(key) : '');
+  if (ctx.url) return new URL(String(ctx.url).replace(/\/+$/, '') + suffix);
   const edge = ctx.edgeURL || ctx.uncachedEdgeURL;
+  if (edge) return new URL(String(edge).replace(/\/+$/, '') + (ctx.siteID ? '/' + ctx.siteID : '') + suffix);
+  return new URL('/api/v1/blobs' + (ctx.siteID ? '/' + ctx.siteID : '') + suffix, ctx.apiURL || DEFAULT_API);
+}
 
-  if (edge) {
-    const url = new URL(`/${ctx.siteID}/${storeName}${key ? '/' + encodeURIComponent(key) : ''}`, edge);
-    return fetch(url, {
-      method,
-      headers: {
-        authorization: `Bearer ${ctx.token}`,
-        ...metadataHeader(metadata)
-      },
-      body
-    });
+async function cloudRequest(ctx, method, storeName, key, { body, metadata } = {}) {
+  if (!ctx || !ctx.token) throw new Error('blobs_unavailable');
+  const auth = { authorization: 'Bearer ' + ctx.token };
+  const url = buildUrl(ctx, storeName, key);
+
+  // The legacy API needs a signed URL for reads and writes; the runtime's own
+  // URL (ctx.url) and the edge endpoint take the request directly.
+  const direct = Boolean(ctx.url || ctx.edgeURL || ctx.uncachedEdgeURL);
+  if (direct || method === 'DELETE' || !key) {
+    return fetch(url, { method, headers: { ...auth, ...metadataHeader(metadata) }, body });
   }
 
-  const apiURL = new URL(`/api/v1/blobs${suffix}`, ctx.apiURL || DEFAULT_API);
-  const auth = { authorization: `Bearer ${ctx.token}` };
-
-  // Deletes and store-level calls go straight to the API.
-  if (method === 'DELETE' || !key) {
-    return fetch(apiURL, { method, headers: auth });
-  }
-
-  // Reads and writes hand back a signed URL to use.
-  const signed = await fetch(apiURL, {
+  const signed = await fetch(url, {
     method,
     headers: { ...auth, accept: 'application/json;type=signed-url' }
   });
   if (!signed.ok) return signed;
-  const { url } = await signed.json();
-  return fetch(url, { method, headers: metadataHeader(metadata), body });
+  const { url: signedUrl } = await signed.json();
+  const headers = {};
+  if (metadata) {
+    const value = metadataHeader(metadata)['netlify-blobs-metadata'];
+    headers['x-amz-meta-user'] = value;
+    headers['netlify-blobs-metadata'] = value;
+  }
+  return fetch(signedUrl, { method, headers, body });
 }
 
 function createCloudStore(ctx, storeName) {
