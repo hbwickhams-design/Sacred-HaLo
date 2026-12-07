@@ -39,6 +39,70 @@
             padding: 0 2rem;
         }
 
+        /* Announcement Bar */
+        .announce-bar {
+            background: var(--deep-sage);
+            color: var(--ivory-cream);
+            text-align: center;
+            padding: 0.7rem 3rem 0.7rem 1.5rem;
+            position: relative;
+            font-size: 0.95rem;
+            letter-spacing: 0.04em;
+        }
+
+        .announce-bar a {
+            color: var(--soft-blush);
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        .announce-close {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--ivory-cream);
+            font-size: 1.3rem;
+            cursor: pointer;
+            opacity: 0.7;
+            padding: 0.4rem;
+            line-height: 1;
+        }
+
+        .announce-close:hover {
+            opacity: 1;
+        }
+
+        /* Gift Cards Section */
+        .gift-section {
+            background: linear-gradient(to bottom, var(--ivory-cream), rgba(157, 170, 157, 0.08));
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .gift-banner {
+            max-width: 900px;
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(74, 83, 73, 0.2);
+            margin-bottom: 2rem;
+        }
+
+        .gift-copy {
+            max-width: 640px;
+            margin: 0 auto 2rem;
+        }
+
+        .gift-copy p {
+            color: var(--charcoal-sage);
+            font-size: 1.05rem;
+            line-height: 1.8;
+            margin-bottom: 1rem;
+        }
+
         /* Hero Section */
         .hero {
             background: linear-gradient(to bottom, rgba(157, 170, 157, 0.15), var(--ivory-cream));
@@ -659,20 +723,10 @@
     </style>
 </head>
 <body>
-    <!-- Event Banner - February 13th Valentine's Event -->
-    <div class="event-banner event-banner-feb13" style="padding: 1rem 1.5rem;">
-        <h2 style="font-size: 1.3rem; margin-bottom: 0.4rem;">💝 Nampa Chamber Vendor Market 💝</h2>
-        <p style="margin: 0.2rem 0;"><strong>Friday, Feb 13th · 12-4pm</strong> · 323 11th Ave S, Nampa</p>
-        <div class="special-offer" style="font-size: 1rem; padding: 0.5rem 1rem; margin-top: 0.5rem; display: inline-block;">Valentine's Special: Heart Bracelets $55 ✨</div>
-    </div>
-
-    <!-- Event Banner - February 28th Bazaar -->
-    <div class="event-banner event-banner-feb28" style="padding: 1rem 1.5rem;">
-        <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">🎀 Sacred HaLo — February Bazaar Special 🎀</h2>
-        <p style="margin: 0.3rem 0;"><strong>🐾 Puppy Paws bracelet — $50</strong></p>
-        <p style="margin: 0.3rem 0;"><strong>✨ Dainty Gold-Filled bracelet — $50</strong></p>
-        <p style="margin: 0.3rem 0;"><strong>✨ Dainty Sterling Silver bracelet — $50</strong></p>
-        <p style="margin: 0.3rem 0;">✨ <strong>Additional styles available at the booth</strong> — just ask!</p>
+    <!-- Gift Card Announcement Bar -->
+    <div class="announce-bar" id="announceBar">
+        ✦&nbsp; Now available — <a href="#gift-cards">Gift Cards &amp; Holiday Specials</a>! Give a Little Forever. &nbsp;✦
+        <button class="announce-close" onclick="document.getElementById('announceBar').style.display='none'" aria-label="Dismiss announcement">&times;</button>
     </div>
 
     <!-- Navigation Bar -->
@@ -682,13 +736,14 @@
                 <img src="/images/sacred-halo-logo-transparent.png" alt="Sacred HaLo Logo" style="height: 50px; width: auto; vertical-align: middle;">
             </a>
             <div class="nav-links">
+                <a href="#gift-cards">Gift Cards</a>
                 <a href="#story">About</a>
                 <a href="/blog">Blog</a>
                 <a href="#values">Values</a>
                 <a href="#pricing">Pricing</a>
                 <a href="#services">Services</a>
-                <a href="#team">Team</a>
-                <a href="#events">Events</a>
+                <a href="#team">Owner</a>
+                <a href="#parties">Private Parties</a>
                 <a href="#contact">Contact</a>
             </div>
         </div>
@@ -702,6 +757,21 @@
             <p class="tagline">Permanent Jewelry · Crystals</p>
             <p class="quote">"Welcomed. Seen. Understood. Connected."</p>
             <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">Book Your Appointment</a>
+        </div>
+    </section>
+
+    <!-- Gift Cards & Holiday Specials Section -->
+    <section id="gift-cards" class="gift-section">
+        <div class="container">
+            <img src="/images/gift-card-banner.png" alt="Sacred HaLo Gift Card — Give a Little Forever" class="gift-banner">
+            <h2 style="font-family: var(--font-display); font-size: 2.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Gift Cards &amp; Holiday Specials</h2>
+            <div class="star-divider">✦</div>
+            <div class="gift-copy">
+                <p><strong>Give a Little Forever.</strong> Sacred HaLo gift cards are the perfect gift for everyone on your list — redeemable toward permanent jewelry, curated crystals, and more.</p>
+                <p>Holiday specials are here for a limited time this season. Grab a gift card for someone you love (or send a few hints their way), and ask about current specials at your appointment or when you see me at an event.</p>
+            </div>
+            <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">Book Your Appointment</a>
+            <a href="#contact" class="btn btn-secondary">Ask About Gift Cards</a>
         </div>
     </section>
 
@@ -741,11 +811,11 @@
     <!-- Story Section -->
     <section id="story" class="story-section">
         <div class="container">
-            <h2>Our Story</h2>
+            <h2>My Story</h2>
             <div class="star-divider">✦</div>
             <div class="story-content">
-                <p>Sacred HaLo represents more than just jewelry; it signifies a deep, lasting connection. Founded by Heather Wickham, with Leah Lampkin as her partner, the name "HaLo" symbolizes the bond between the two and the business they've built together.</p>
-                <p>The "HaLo" represents protection, surrounding energy, and the sacred space created for every client. Our mission is to build something meaningful from the ground up, offering handcrafted permanent jewelry and curated crystals as symbols of memories and personal journeys.</p>
+                <p>Sacred HaLo represents more than just jewelry; it signifies a deep, lasting connection. Founded by Heather Wickham, the name "HaLo" symbolizes the protection, warmth, and lasting bond that inspired the business from day one.</p>
+                <p>The "HaLo" represents protection, surrounding energy, and the sacred space created for every client. My mission is to build something meaningful from the ground up, offering handcrafted permanent jewelry and curated crystals as symbols of memories and personal journeys.</p>
             </div>
         </div>
     </section>
@@ -753,13 +823,13 @@
     <!-- Values Section -->
     <section id="values">
         <div class="container">
-            <h2>Our Values</h2>
+            <h2>My Values</h2>
             
             <div class="values-grid">
                 <div class="value-card">
                     <div class="icon">✦</div>
                     <h3>Authenticity</h3>
-                    <p>Showing up exactly as we are—honest, imperfect, and real.</p>
+                    <p>Showing up exactly as I am—honest, imperfect, and real.</p>
                 </div>
 
                 <div class="value-card">
@@ -792,106 +862,39 @@
     <!-- Pricing Section -->
     <section id="pricing" class="pricing-section">
         <div class="container">
-            <h2 style="font-size: 2.5rem; letter-spacing: 2px; margin-bottom: 1rem; color: var(--charcoal-sage);">Pricing</h2>
-            <p class="section-intro" style="font-size: 1rem; max-width: 600px; margin: 0 auto 3rem; line-height: 1.8;">Effortless elegance, custom fit to you. Discover our selection of premium chain styles and add-ons designed to make your meaningful moments shine.</p>
-            
-            <div style="text-align: center; margin: 2rem 0; color: var(--taupe-beige); font-size: 1.5rem;">◇</div>
-            
-            <!-- Bracelets Section with Image -->
-            <h3 style="font-family: var(--font-display); font-size: 2.2rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 2.5rem; font-weight: 400;">Bracelets</h3>
-            
-            <!-- Sage Green Card Background -->
-            <div style="background: var(--light-sage); max-width: 900px; margin: 0 auto 4rem; padding: 2.5rem; border-radius: 15px; box-shadow: 0 8px 30px rgba(74, 83, 73, 0.2);">
-                <div style="display: flex; gap: 3rem; align-items: center; flex-wrap: wrap;">
-                    <!-- Bracelets Image -->
-                    <div style="flex: 1; min-width: 280px;">
-                        <img src="/images/long-chains.jpg" alt="Sacred HaLo Permanent Bracelets" style="width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 15px rgba(74, 83, 73, 0.25);">
+            <h2 style="font-size: 2.5rem; letter-spacing: 2px; margin-bottom: 0.75rem; color: var(--charcoal-sage); text-align: center;">Pricing</h2>
+            <p style="font-family: var(--font-display); font-size: 1.5rem; color: var(--deep-sage); text-align: center; font-style: italic; font-weight: 400; margin-bottom: 3rem;">Beautiful connections. Thoughtfully priced.</p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; max-width: 900px; margin: 0 auto 3rem;">
+                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: white; padding: 2.5rem 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.1); border: 1px solid var(--light-sage); border-top: 3px solid var(--soft-blush);">
+                    <p style="font-family: var(--font-display); font-weight: 600; color: var(--deep-sage); margin-bottom: 0.75rem; font-size: 1.4rem; letter-spacing: 1px;">Bracelets</p>
+                    <div style="width: 40px; height: 1px; background: var(--taupe-beige); margin-bottom: 0.75rem;"></div>
+                    <p style="font-size: 1.25rem; font-weight: 700; color: var(--soft-blush); letter-spacing: 0.02em;">Starting at $45</p>
+                </div>
+                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: white; padding: 2.5rem 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.1); border: 1px solid var(--light-sage); border-top: 3px solid var(--soft-blush);">
+                    <p style="font-family: var(--font-display); font-weight: 600; color: var(--deep-sage); margin-bottom: 0.75rem; font-size: 1.4rem; letter-spacing: 1px;">Anklets</p>
+                    <div style="width: 40px; height: 1px; background: var(--taupe-beige); margin-bottom: 0.75rem;"></div>
+                    <p style="font-size: 1.25rem; font-weight: 700; color: var(--soft-blush); letter-spacing: 0.02em;">Starting at $50</p>
+                </div>
+                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: white; padding: 2.5rem 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.1); border: 1px solid var(--light-sage); border-top: 3px solid var(--soft-blush);">
+                    <p style="font-family: var(--font-display); font-weight: 600; color: var(--deep-sage); margin-bottom: 0.75rem; font-size: 1.4rem; letter-spacing: 1px;">Necklaces</p>
+                    <div style="width: 40px; height: 1px; background: var(--taupe-beige); margin-bottom: 0.75rem;"></div>
+                    <p style="font-size: 1.25rem; font-weight: 700; color: var(--soft-blush); letter-spacing: 0.02em;">Starting at $65</p>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 2.5rem; flex-wrap: wrap; align-items: stretch; max-width: 900px; margin: 0 auto;">
+                <div style="flex: 1.2; min-width: 280px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 1rem 0;">
+                    <p style="color: var(--charcoal-sage); font-size: 1rem; line-height: 1.9; margin-bottom: 1.2rem;">Every chain is individually priced based on its material, design, and sourcing cost. Rather than placing all my chains into fixed pricing categories, I believe in pricing each piece thoughtfully and fairly.</p>
+                    <p style="color: var(--charcoal-sage); font-size: 1rem; line-height: 1.9;">Your final price will depend on your chosen chain and any personalized additions. Pricing is always shared before your piece is created, so there are no surprises&mdash;just something beautiful made uniquely for you.</p>
+                </div>
+                <div style="flex: 1; min-width: 280px; background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.1); border: 1px solid var(--light-sage); border-top: 3px solid var(--light-sage);">
+                    <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 1.5rem; font-weight: 400;">What&#39;s Included</h3>
+                    <div style="display: flex; flex-direction: column; gap: 0.9rem; max-width: 320px; margin: 0 auto;">
+                        <p style="color: var(--charcoal-sage); font-size: 0.95rem; letter-spacing: 0.03em;">&check; &nbsp;Custom fitting</p>
+                        <p style="color: var(--charcoal-sage); font-size: 0.95rem; letter-spacing: 0.03em;">&check; &nbsp;Professional welding</p>
+                        <p style="color: var(--charcoal-sage); font-size: 0.95rem; letter-spacing: 0.03em;">&check; &nbsp;<strong>Free re-welds for life</strong> <span style="font-style: italic; font-weight: 400;">for original purchaser</span></p>
                     </div>
-                    
-                    <!-- Pricing Info -->
-                    <div style="flex: 1; min-width: 280px;">
-                        <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.15); border: 4px solid var(--light-sage);">
-                            <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.2rem;">Sterling Silver</p>
-                            <p style="font-size: 2rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.3rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$65</p>
-                            <p style="color: var(--charcoal-sage); font-size: 0.9rem; font-style: italic; opacity: 0.85;">Timeless shine designed for effortless everyday wear.</p>
-                        </div>
-                        
-                        <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.15); border: 4px solid var(--light-sage);">
-                            <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.2rem;">14k Gold-Filled</p>
-                            <p style="font-size: 2rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.3rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$75</p>
-                            <p style="color: var(--charcoal-sage); font-size: 0.9rem; font-style: italic; opacity: 0.85;">Warm, radiant tone with elevated durability.</p>
-                        </div>
-                        
-                        <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.15); border: 4px solid var(--light-sage);">
-                            <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.2rem;">Select Link Styles</p>
-                            <p style="font-size: 2rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.3rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$105</p>
-                            <p style="color: var(--charcoal-sage); font-size: 0.9rem; font-style: italic; opacity: 0.85;">Distinctive link styles crafted for a refined statement.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Anklets Section -->
-            <h3 style="font-family: var(--font-display); font-size: 2.2rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 2rem; font-weight: 400;">Anklets</h3>
-            
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; max-width: 800px; margin: 0 auto 4rem;">
-                <div style="text-align: center; background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage);">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.1rem;">Sterling Silver</p>
-                    <p style="font-size: 1.8rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.5rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$85</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Timeless shine designed for effortless everyday wear.</p>
-                </div>
-                <div style="text-align: center; background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage);">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.1rem;">14k Gold-Filled</p>
-                    <p style="font-size: 1.8rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.5rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$95</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Warm, radiant tone with elevated durability.</p>
-                </div>
-                <div style="text-align: center; background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage);">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.1rem;">Select Link Styles</p>
-                    <p style="font-size: 1.8rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.5rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$125</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Distinctive link styles crafted for a refined statement.</p>
-                </div>
-            </div>
-            
-            <!-- Necklaces Section -->
-            <h3 style="font-family: var(--font-display); font-size: 2.2rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 2rem; font-weight: 400;">Necklaces</h3>
-            
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; max-width: 700px; margin: 0 auto 4rem;">
-                <div style="text-align: center; background: white; padding: 2rem 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage);">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.1rem;">Sterling Silver</p>
-                    <p style="font-size: 1.8rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.5rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$135</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Custom-fit and welded just like our bracelets.</p>
-                </div>
-                <div style="text-align: center; background: white; padding: 2rem 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage);">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.1rem;">14k Gold-Filled</p>
-                    <p style="font-size: 1.6rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.5rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">Starting at $135</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Custom lengths available.</p>
-                </div>
-            </div>
-            
-            <!-- Add-Ons Section -->
-            <h3 style="font-family: var(--font-display); font-size: 2.2rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 1.5rem; font-weight: 400;">Add-Ons</h3>
-            
-            <!-- Add-Ons -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; max-width: 700px; margin: 0 auto 4rem;">
-                <div style="background: white; padding: 2rem 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage); text-align: center;">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.2rem;">Charms & Connectors</p>
-                    <p style="font-size: 2rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.3rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">$20–$40</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Personalize your piece with beautiful accents.</p>
-                </div>
-                <div style="background: white; padding: 2rem 1.5rem; border-radius: 8px; box-shadow: 0 3px 12px rgba(74, 83, 73, 0.12); border: 4px solid var(--light-sage); text-align: center;">
-                    <p style="font-weight: 700; color: var(--deep-sage); margin-bottom: 0.5rem; font-size: 1.2rem;">Stack & Save</p>
-                    <p style="font-size: 2rem; font-weight: 800; color: var(--soft-blush); margin-bottom: 0.3rem; text-shadow: 0 2px 4px rgba(214, 184, 177, 0.3); -webkit-text-stroke: 1px var(--light-sage);">Save $10</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.85rem; font-style: italic; opacity: 0.8;">Add a second piece and save instantly.</p>
-                </div>
-            </div>
-            
-            <!-- What's Included Section -->
-            <div style="background: linear-gradient(to bottom, rgba(157, 170, 157, 0.08), var(--ivory-cream)); padding: 2.5rem; border-radius: 12px; max-width: 600px; margin: 0 auto;">
-                <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--charcoal-sage); text-align: center; margin-bottom: 1.5rem; font-weight: 400;">What's Included</h3>
-                <div style="text-align: left; max-width: 400px; margin: 0 auto;">
-                    <p style="color: var(--charcoal-sage); margin-bottom: 0.8rem; font-size: 0.95rem;">✓ Custom fitting</p>
-                    <p style="color: var(--charcoal-sage); margin-bottom: 0.8rem; font-size: 0.95rem;">✓ Professional welding</p>
-                    <p style="color: var(--charcoal-sage); font-size: 0.95rem; font-weight: 600;">✓ Free re-welds for life <span style="font-style: italic; font-weight: 400;">for original purchaser</span></p>
                 </div>
             </div>
         </div>
@@ -908,7 +911,7 @@
                 <div style="background: var(--light-sage); padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.15); border: 2px solid var(--soft-blush); text-align: center; flex: 1; min-width: 280px;">
                     <div style="font-size: 2.5rem; margin-bottom: 1rem;">✨</div>
                     <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: white; margin-bottom: 0.5rem; font-weight: 600;">The Bonded Pair</h3>
-                    <p style="font-size: 1.6rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 1rem;">Two Classic Bracelets – $120</p>
+                    <p style="font-size: 1.6rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 1rem;">Two Classic Bracelets – Starting at $120</p>
                     <p style="color: var(--ivory-cream); line-height: 1.6; margin-bottom: 0.5rem;">Celebrate your connection — however it looks.</p>
                     <p style="color: var(--ivory-cream); font-style: italic; font-size: 0.95rem;">Upgrades available</p>
                 </div>
@@ -917,8 +920,8 @@
                 <div style="background: var(--light-sage); padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(74, 83, 73, 0.15); border: 2px solid var(--soft-blush); text-align: center; flex: 1; min-width: 280px;">
                     <div style="font-size: 2.5rem; margin-bottom: 1rem;">✨</div>
                     <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: white; margin-bottom: 0.5rem; font-weight: 600;">Stack & Save</h3>
-                    <p style="font-size: 1.4rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 0.5rem;">Two Classic Bracelets – $120</p>
-                    <p style="font-size: 1.4rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 1rem;">Three Classic Bracelets – $180</p>
+                    <p style="font-size: 1.4rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 0.5rem;">Two Classic Bracelets – Starting at $120</p>
+                    <p style="font-size: 1.4rem; color: var(--ivory-cream); font-weight: 700; margin-bottom: 1rem;">Three Classic Bracelets – Starting at $180</p>
                     <p style="color: var(--ivory-cream); line-height: 1.6; margin-bottom: 0.5rem;">Build your stack. Layer with intention.</p>
                     <p style="color: var(--ivory-cream); font-style: italic; font-size: 0.95rem;">Upgrades available</p>
                 </div>
@@ -933,22 +936,22 @@
     <!-- Services Section -->
     <section id="services" style="background: linear-gradient(to bottom, var(--ivory-cream), rgba(157, 170, 157, 0.08)); padding: 4rem 2rem;">
         <div class="container">
-            <h2>What We Offer</h2>
+            <h2>What I Offer</h2>
             
             <div class="services-grid">
                 <div class="service-card">
                     <div class="icon">✦</div>
                     <h3>Permanent Jewelry</h3>
                     <p>A bracelet, anklet, or necklace designed to stay with you—no clasp, no taking it off.</p>
-                    <p><strong>How it works:</strong> We custom-fit a gold-filled chain, then weld it closed with a quick, painless spark.</p>
-                    <p class="italic">We'll fit it, weld it, and send you on your way with something that lasts.</p>
+                    <p><strong>How it works:</strong> I custom-fit a gold-filled chain, then weld it closed with a quick, painless spark.</p>
+                    <p class="italic">I'll fit it, weld it, and send you on your way with something that lasts.</p>
                 </div>
 
                 <div class="service-card">
                     <div class="icon">✦</div>
                     <h3>Curated Crystals</h3>
                     <p>Intentionally chosen crystals for your personal journey. Each piece is hand-selected with care.</p>
-                    <p>Whether you're drawn to a specific stone or looking for guidance, we help you find crystals that resonate with your intentions.</p>
+                    <p>Whether you're drawn to a specific stone or looking for guidance, I help you find crystals that resonate with your intentions.</p>
                     <p class="italic">Not just stones — symbols of intention and connection.</p>
                 </div>
 
@@ -966,67 +969,33 @@
     <!-- Team Section -->
     <section id="team" class="team-section">
         <div class="container">
-            <h2>Meet the Team</h2>
+            <h2>Meet the Owner</h2>
             <div class="star-divider">✦</div>
             <div class="team-content">
-                <p><strong>Heather Wickham, Founder</strong> — Sacred HaLo was born from a vision to create meaningful connections through permanent jewelry and intentionally chosen crystals.</p>
-                <p><strong>Leah Lampkin, Partner</strong> — Working alongside Heather to bring this vision to life, Leah helps create the warm, welcoming experience that makes Sacred HaLo special.</p>
-                <p>Together, we believe in showing up authentically, creating with care, and building a community where everyone feels welcomed and seen.</p>
+                <p><strong>Heather Wickham, Founder & Owner</strong> — Sacred HaLo was born from a vision to create meaningful connections through permanent jewelry and intentionally chosen crystals.</p>
+                <p>I believe in showing up authentically, creating with care, and building a community where everyone feels welcomed and seen.</p>
             </div>
         </div>
     </section>
 
-    <!-- Events Section -->
-    <section id="events" style="padding: 5rem 2rem; background: var(--ivory-cream);">
+    <!-- Private Parties Section -->
+    <section id="parties" style="padding: 5rem 2rem; background: var(--ivory-cream);">
         <div class="container">
             <div class="star-divider">✦</div>
-            <h2 style="font-family: var(--font-display); font-size: 2.8rem; text-align: center; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Find Us Out There</h2>
-            <p style="text-align: center; color: var(--deep-sage); margin-bottom: 3rem; font-size: 1rem; letter-spacing: 0.05em;">Come visit us at these upcoming events — we'd love to see you.</p>
+            <h2 style="font-family: var(--font-display); font-size: 2.8rem; text-align: center; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Book Me for a Private Party</h2>
+            <p style="text-align: center; color: var(--deep-sage); margin-bottom: 2.5rem; font-size: 1rem; letter-spacing: 0.05em;">A permanent jewelry experience your guests will never forget.</p>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto;">
+            <div style="max-width: 720px; margin: 0 auto 2.5rem; text-align: center;">
+                <p style="color: var(--charcoal-sage); font-size: 1.05rem; line-height: 1.9; margin-bottom: 1.2rem;">Perfect for bridal showers, bachelorette parties, birthdays, girls' nights, and team building events — I bring the full permanent jewelry experience to you. Your guests choose their chain, custom-fit it, and leave with something permanent to remember the day by.</p>
+                <p style="color: var(--charcoal-sage); font-size: 1.05rem; line-height: 1.9;">Gather your people and let's create something beautiful together. Reach out for availability and party details.</p>
+            </div>
 
-                <!-- Event 1 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--soft-blush);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">April 9th</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Ladies Night @ Slick's Bar</h3>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem; margin-bottom: 0.3rem;">📍 Nampa, Idaho</p>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem;">🕖 7:00 – 10:00 PM</p>
-                </div>
-
-                <!-- Event 2 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--light-sage);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">April 13th</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Soil to Soul Market + Dinner Experience</h3>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem; margin-bottom: 0.3rem;">🚪 Doors open at 5:00 PM</p>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem;">🍽️ Dinner at 6:30 PM</p>
-                </div>
-
-                <!-- Event 3 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--taupe-beige);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">May 8–10</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Kuna Fair</h3>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem;">📍 Kuna, Idaho</p>
-                </div>
-
-                <!-- Event 4 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--soft-blush);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">June 6–7</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Beltane Festival</h3>
-                    <p style="color: var(--deep-sage); font-size: 0.95rem;">🌿 June Celebration</p>
-                </div>
-
-                <!-- Event 5 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--light-sage);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">July 25</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Jesus Fest</h3>
-                </div>
-
-                <!-- Event 6 -->
-                <div style="background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(74,83,73,0.08); border-top: 3px solid var(--taupe-beige);">
-                    <div style="font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--deep-sage); margin-bottom: 0.5rem;">August 8th</div>
-                    <h3 style="font-family: var(--font-display); font-size: 1.5rem; color: var(--charcoal-sage); margin-bottom: 0.5rem;">Vitality Festival</h3>
-                </div>
-
+            <div style="text-align: center;">
+                <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">📅 Book Your Private Party</a>
+            </div>
+            <div style="text-align: center; margin-top: 1.5rem; color: var(--deep-sage); font-size: 1rem;">
+                <p style="margin-bottom: 0.3rem;">📧 <a href="mailto:hello@sacredhaloconnection.com" style="color: var(--deep-sage);">hello@sacredhaloconnection.com</a></p>
+                <p>📞 <a href="tel:+12085593231" style="color: var(--deep-sage);">208-559-3231</a></p>
             </div>
         </div>
     </section>
@@ -1036,7 +1005,7 @@
         <div class="container">
             <div class="star-divider">✦</div>
             <h2>Book Your Appointment</h2>
-            <p>Custom permanent jewelry by appointment. We can't wait to create something meaningful with you.</p>
+            <p>Custom permanent jewelry by appointment. I can't wait to create something meaningful with you.</p>
             <a href="https://calendly.com/sacredhaloconnection/permanent-jewelry" target="_blank" class="btn">📅 Click Here to Book Your Appointment</a>
         </div>
     </section>
@@ -1047,42 +1016,11 @@
         <p class="tagline">PERMANENT JEWELRY · CRYSTALS</p>
         
         <div class="contact-info">
-            <p><strong>Or Contact Us Directly</strong></p>
+            <p><strong>Or Contact Me Directly</strong></p>
             <p><a href="mailto:hello@sacredhaloconnection.com">hello@sacredhaloconnection.com</a></p>
             <p><a href="tel:+12085593231">208-559-3231</a></p>
             <p><a href="http://sacredhaloconnection.com">sacredhaloconnection.com</a></p>
             <p style="margin-top: 1rem;">Located in Idaho · Serving the Treasure Valley and beyond</p>
-        </div>
-        
-        <!-- VIP Email Signup Form -->
-        <div style="margin-top: 2.5rem; padding: 2rem; background: white; border-radius: 8px; max-width: 500px; margin-left: auto; margin-right: auto;">
-            <h3 style="font-family: var(--font-display); font-size: 1.8rem; color: var(--deep-sage); text-align: center; margin-bottom: 0.5rem;">✨ Join Our VIP List ✨</h3>
-            <p style="text-align: center; color: var(--charcoal-sage); margin-bottom: 1.5rem; font-size: 0.95rem;">Get exclusive updates, special offers, and be the first to know about events!</p>
-            
-            <form action="https://gmail.us19.list-manage.com/subscribe/post?u=4ee080f299b2dca8dc7befcd2&id=31bc3a0ad0" method="POST" target="_blank" style="display: flex; flex-direction: column; gap: 1rem;">
-                <!-- Hidden Mailchimp fields -->
-                <input type="hidden" name="u" value="4ee080f299b2dca8dc7befcd2">
-                <input type="hidden" name="id" value="31bc3a0ad0">
-                
-                <!-- First and Last Name on Same Line -->
-                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                    <input type="text" name="FNAME" placeholder="First Name *" required style="flex: 1; min-width: 200px; padding: 0.8rem; border: 2px solid var(--taupe-beige); border-radius: 5px; font-family: var(--font-body); font-size: 1rem;">
-                    <input type="text" name="LNAME" placeholder="Last Name *" required style="flex: 1; min-width: 200px; padding: 0.8rem; border: 2px solid var(--taupe-beige); border-radius: 5px; font-family: var(--font-body); font-size: 1rem;">
-                </div>
-                
-                <input type="email" name="EMAIL" placeholder="Email Address *" required style="padding: 0.8rem; border: 2px solid var(--taupe-beige); border-radius: 5px; font-family: var(--font-body); font-size: 1rem;">
-                
-                <input type="tel" name="PHONE" placeholder="Phone Number (optional)" style="padding: 0.8rem; border: 2px solid var(--taupe-beige); border-radius: 5px; font-family: var(--font-body); font-size: 1rem;">
-                
-                <input type="text" name="MMERGE6" placeholder="How did you hear about Sacred HaLo?" style="padding: 0.8rem; border: 2px solid var(--taupe-beige); border-radius: 5px; font-family: var(--font-body); font-size: 1rem;">
-                
-                <!-- Real people should not fill this in -->
-                <div style="position: absolute; left: -5000px;" aria-hidden="true">
-                    <input type="text" name="b_4ee080f299b2dca8dc7befcd2_31bc3a0ad0" tabindex="-1" value="">
-                </div>
-                
-                <button type="submit" style="background: var(--deep-sage); color: var(--ivory-cream); padding: 1rem; border: none; border-radius: 50px; font-weight: 600; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; font-family: var(--font-body);">Sign Me Up!</button>
-            </form>
         </div>
         
         <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(157, 170, 157, 0.2); border-radius: 8px;">
@@ -1094,28 +1032,8 @@
     </footer>
 
     <script>
-        // Auto-hide event banners after their respective end times
-        (function() {
-            const now = new Date();
-            
-            // February 13th event ends at 5:00 PM Mountain Time
-            const feb13EndDate = new Date('2026-02-13T17:00:00-07:00');
-            if (now >= feb13EndDate) {
-                const banner = document.querySelector('.event-banner-feb13');
-                if (banner) {
-                    banner.style.display = 'none';
-                }
-            }
-            
-            // February 28th event ends at 5:00 PM on Saturday, March 1st (next day)
-            const feb28EndDate = new Date('2026-03-01T17:00:00-07:00');
-            if (now >= feb28EndDate) {
-                const banner = document.querySelector('.event-banner-feb28');
-                if (banner) {
-                    banner.style.display = 'none';
-                }
-            }
-        })();
+        // Placeholder for future site scripts
+        document.documentElement.classList.add('js-enabled');
     </script>
 </body>
-</html><!-- deploy trigger -->
+</html>
