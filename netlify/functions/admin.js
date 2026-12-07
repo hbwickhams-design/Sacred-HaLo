@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const { getStore } = require('./_blobs');
 const {
   readCatalogue,
-  writeCatalogue,
+  updateCatalogue,
   normalize,
   slugify,
   findProduct,
@@ -53,12 +53,7 @@ async function storeImage(event, dataUrl) {
   return '/api/image?id=' + key;
 }
 
-async function saveProduct(event, body) {
-  const record = await readCatalogue(event);
-  const products = record.products;
-  const incoming = body.product || {};
-  const existing = incoming.id ? findProduct(products, incoming.id) : null;
-
+async function collectImages(event, body) {
   const images = [];
   const queue = Array.isArray(body.images) ? body.images.slice(0, MAX_IMAGES) : [];
   for (const item of queue) {
@@ -77,57 +72,84 @@ async function saveProduct(event, body) {
       if (stored) images.push(stored);
     }
   }
+  return images;
+}
 
-  const merged = {
-    ...incoming,
-    images,
-    in_stock: incoming.in_stock !== false,
-    featured: incoming.featured === true,
-    created: existing ? existing.created : new Date().toISOString(),
-    updated: new Date().toISOString()
-  };
+async function saveProduct(event, body) {
+  const images = await collectImages(event, body);
+  const incoming = body.product || {};
+  let saved = null;
+  let failure = null;
 
-  const baseSlug = existing ? existing.slug : slugify(incoming.name) || 'crystal';
-  merged.slug = existing ? existing.slug : uniqueSlug(baseSlug, products, null);
-  merged.id = existing ? existing.id : merged.slug;
+  const result = await updateCatalogue(event, (products) => {
+    const existing = incoming.id ? findProduct(products, incoming.id) : null;
 
-  const product = normalize(merged, products.length);
-  if (!product) return { error: 'name_required', status: 400 };
-  if (!(product.price > 0)) return { error: 'price_required', status: 400 };
-  if (existing) product.slug = existing.slug;
-  product.id = existing ? existing.id : product.slug;
+    const merged = {
+      ...incoming,
+      images,
+      in_stock: incoming.in_stock !== false,
+      featured: incoming.featured === true,
+      created: existing ? existing.created : new Date().toISOString(),
+      updated: new Date().toISOString()
+    };
 
-  const index = products.findIndex((item) => item.id === product.id);
-  if (index === -1) products.push(product);
-  else products[index] = product;
+    const baseSlug = existing ? existing.slug : slugify(incoming.name) || 'crystal';
+    merged.slug = existing ? existing.slug : uniqueSlug(baseSlug, products, null);
+    merged.id = existing ? existing.id : merged.slug;
 
-  await writeCatalogue(event, products);
-  return { product, count: products.length };
+    const product = normalize(merged, products.length);
+    if (!product) {
+      failure = { error: 'name_required', status: 400 };
+      return failure;
+    }
+    if (!(product.price > 0)) {
+      failure = { error: 'price_required', status: 400 };
+      return failure;
+    }
+    if (existing) product.slug = existing.slug;
+    product.id = existing ? existing.id : product.slug;
+
+    const index = products.findIndex((item) => item.id === product.id);
+    if (index === -1) products.push(product);
+    else products[index] = product;
+
+    saved = product;
+    return { products };
+  });
+
+  if (result.error) return failure || { error: result.error, status: result.status };
+  return { product: saved, count: result.count };
 }
 
 async function deleteProduct(event, body) {
-  const record = await readCatalogue(event);
-  const products = record.products;
-  const target = findProduct(products, body.id);
-  if (!target) return { error: 'not_found', status: 404 };
+  let target = null;
 
-  const remaining = products.filter((product) => product.id !== target.id);
-  await writeCatalogue(event, remaining);
+  const result = await updateCatalogue(event, (products) => {
+    const found = findProduct(products, body.id);
+    if (!found) return { error: 'not_found', status: 404 };
 
-  const stillUsed = new Set(remaining.flatMap((product) => product.images || []));
-  const images = getStore(event, IMAGE_STORE);
-  for (const url of target.images || []) {
-    if (stillUsed.has(url)) continue;
-    const key = imageIdFromUrl(url);
-    if (key) {
-      try {
-        await images.remove(key);
-      } catch (error) {
-        /* an orphan image is harmless */
+    target = found;
+    return { products: products.filter((product) => product.id !== found.id) };
+  });
+
+  if (result.error) return { error: result.error, status: result.status };
+
+  if (target) {
+    const stillUsed = new Set(result.products.flatMap((product) => product.images || []));
+    const images = getStore(event, IMAGE_STORE);
+    for (const url of target.images || []) {
+      if (stillUsed.has(url)) continue;
+      const key = imageIdFromUrl(url);
+      if (key) {
+        try {
+          await images.remove(key);
+        } catch (error) {
+          /* an orphan image is harmless */
+        }
       }
     }
   }
-  return { removed: target.id, count: remaining.length };
+  return { removed: body.id, count: result.count };
 }
 
 exports.handler = async (event) => {
@@ -186,7 +208,11 @@ exports.handler = async (event) => {
       return auth.json(200, { ok: true, removed: result.removed, count: result.count });
     }
   } catch (error) {
-    return auth.json(500, { error: 'storage_error', message: String(error.message || error) });
+    const message = String(error.message || error);
+    if (message === 'catalogue_read_back_mismatch') {
+      return auth.json(503, { error: 'save_not_persisted', message });
+    }
+    return auth.json(500, { error: 'storage_error', message });
   }
 
   return auth.json(400, { error: 'unknown_action' });

@@ -75,41 +75,82 @@ function siteId(ctx) {
   return ctx.siteID || process.env.SITE_ID || process.env.NETLIFY_SITE_ID || '';
 }
 
-function buildUrl(ctx, storeName, key) {
-  const site = siteId(ctx);
-  const suffix = '/' + storeName + (key ? '/' + encodeURIComponent(key) : '');
-  if (ctx.url) return new URL(String(ctx.url).replace(/\/+$/, '') + '/' + site + suffix);
-  const edge = ctx.edgeURL || ctx.uncachedEdgeURL;
-  if (edge) return new URL(String(edge).replace(/\/+$/, '') + '/' + site + suffix);
-  return new URL('/api/v1/blobs/' + site + suffix, ctx.apiURL || DEFAULT_API);
+/**
+ * Bases to try, most-consistent first.
+ *
+ * The plain edge endpoint serves cached copies, so a read straight after a
+ * write can come back stale — which silently loses edits when the admin does
+ * read-modify-write on the whole catalogue. The uncached endpoint is asked
+ * first, then the runtime URL, then the cacheable edge, then the REST API.
+ * A base that answers 404 is tried again on the next one, so an unavailable
+ * endpoint can never look like "no catalogue yet".
+ */
+function uncachedBase(ctx) {
+  return ctx.uncachedEdgeURL || ctx.url_uncached || ctx.uncachedEdgeUrl || ctx.edgeURL_uncached || '';
 }
+
+function bases(ctx) {
+  const list = [];
+  const fresh = uncachedBase(ctx);
+  if (fresh) list.push(String(fresh));
+  if (ctx.url && String(ctx.url) !== String(fresh)) list.push(String(ctx.url));
+  if (ctx.edgeURL && String(ctx.edgeURL) !== String(fresh)) list.push(String(ctx.edgeURL));
+  list.push(String(ctx.apiURL || DEFAULT_API).replace(/\/+$/, '') + '/api/v1/blobs');
+  return list;
+}
+
+function buildUrl(base, site, storeName, key) {
+  const suffix = '/' + storeName + (key ? '/' + encodeURIComponent(key) : '');
+  return new URL(String(base).replace(/\/+$/, '') + '/' + site + suffix);
+}
+
+const RETRYABLE = new Set([404, 401, 403, 405, 408, 429, 500, 502, 503, 504]);
 
 async function cloudRequest(ctx, method, storeName, key, { body, metadata } = {}) {
   if (!ctx || !ctx.token) throw new Error('blobs_unavailable');
-  if (!siteId(ctx)) throw new Error('blobs_site_missing');
+  const site = siteId(ctx);
+  if (!site) throw new Error('blobs_site_missing');
   const auth = { authorization: 'Bearer ' + ctx.token };
-  const url = buildUrl(ctx, storeName, key);
+  const lists = bases(ctx);
 
-  // The legacy API needs a signed URL for reads and writes; the runtime's own
-  // URL (ctx.url) and the edge endpoint take the request directly.
-  const direct = Boolean(ctx.url || ctx.edgeURL || ctx.uncachedEdgeURL);
-  if (direct || method === 'DELETE' || !key) {
-    return fetch(url, { method, headers: { ...auth, ...metadataHeader(metadata) }, body });
+  let last = null;
+  for (const base of lists) {
+    const url = buildUrl(base, site, storeName, key);
+    let response;
+    try {
+      if (method === 'DELETE' || !key) {
+        response = await fetch(url, { method, headers: { ...auth, ...metadataHeader(metadata) }, body });
+      } else {
+        response = await fetch(url, {
+          method,
+          headers: { ...auth, 'cache-control': 'no-cache', ...metadataHeader(metadata) },
+          body
+        });
+        // The REST API hands back a signed URL instead of taking the request.
+        if (response.status === 200) {
+          const type = response.headers.get('content-type') || '';
+          if (type.includes('signed-url')) {
+            const { url: signedUrl } = await response.json();
+            const headers = {};
+            if (metadata) {
+              const value = metadataHeader(metadata)['netlify-blobs-metadata'];
+              headers['x-amz-meta-user'] = value;
+              headers['netlify-blobs-metadata'] = value;
+            }
+            response = await fetch(signedUrl, { method, headers, body });
+          }
+        }
+      }
+    } catch (error) {
+      last = error;
+      continue;
+    }
+    if (response.ok) return response;
+    last = response;
+    if (!RETRYABLE.has(response.status)) return response;
   }
-
-  const signed = await fetch(url, {
-    method,
-    headers: { ...auth, accept: 'application/json;type=signed-url' }
-  });
-  if (!signed.ok) return signed;
-  const { url: signedUrl } = await signed.json();
-  const headers = {};
-  if (metadata) {
-    const value = metadataHeader(metadata)['netlify-blobs-metadata'];
-    headers['x-amz-meta-user'] = value;
-    headers['netlify-blobs-metadata'] = value;
-  }
-  return fetch(signedUrl, { method, headers, body });
+  if (last instanceof Error) throw last;
+  return last;
 }
 
 function createCloudStore(ctx, storeName) {
