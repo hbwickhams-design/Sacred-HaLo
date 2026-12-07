@@ -71,16 +71,22 @@ function createLocalStore(storeName) {
 }
 
 /* ------------------------------------------------------------- netlify cloud */
+function siteId(ctx) {
+  return ctx.siteID || process.env.SITE_ID || process.env.NETLIFY_SITE_ID || '';
+}
+
 function buildUrl(ctx, storeName, key) {
+  const site = siteId(ctx);
   const suffix = '/' + storeName + (key ? '/' + encodeURIComponent(key) : '');
-  if (ctx.url) return new URL(String(ctx.url).replace(/\/+$/, '') + suffix);
+  if (ctx.url) return new URL(String(ctx.url).replace(/\/+$/, '') + '/' + site + suffix);
   const edge = ctx.edgeURL || ctx.uncachedEdgeURL;
-  if (edge) return new URL(String(edge).replace(/\/+$/, '') + (ctx.siteID ? '/' + ctx.siteID : '') + suffix);
-  return new URL('/api/v1/blobs' + (ctx.siteID ? '/' + ctx.siteID : '') + suffix, ctx.apiURL || DEFAULT_API);
+  if (edge) return new URL(String(edge).replace(/\/+$/, '') + '/' + site + suffix);
+  return new URL('/api/v1/blobs/' + site + suffix, ctx.apiURL || DEFAULT_API);
 }
 
 async function cloudRequest(ctx, method, storeName, key, { body, metadata } = {}) {
   if (!ctx || !ctx.token) throw new Error('blobs_unavailable');
+  if (!siteId(ctx)) throw new Error('blobs_site_missing');
   const auth = { authorization: 'Bearer ' + ctx.token };
   const url = buildUrl(ctx, storeName, key);
 
