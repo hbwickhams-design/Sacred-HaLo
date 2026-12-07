@@ -11,7 +11,7 @@ exports.handler = async (event) => {
     return json(
       200,
       { products, updatedAt },
-      { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
+      { 'Cache-Control': 'no-store' }
     );
   } catch (error) {
     // No Blobs configured (or a blip): the shop falls back to its built-in data.
