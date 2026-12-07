@@ -56,6 +56,9 @@ exports.handler = async (event) => {
   const wanted = Array.isArray(body.items) ? body.items : [];
   if (!wanted.length) return json(400, { ok: false, error: 'empty_cart' });
 
+  const pickup = body.fulfillment === 'pickup';
+  const reference = String(body.ref || '').slice(0, 40);
+
   const base = siteUrl(event);
   let catalogue;
   try {
@@ -68,8 +71,14 @@ exports.handler = async (event) => {
   params.set('mode', 'payment');
   params.set('success_url', base + '/shop/checkout.html?paid=1');
   params.set('cancel_url', base + '/shop/cart.html');
-  params.set('shipping_address_collection[allowed_countries][0]', 'US');
   params.set('billing_address_collection', 'auto');
+  params.set('phone_number_collection[enabled]', 'true');
+  if (!pickup) {
+    params.set('shipping_address_collection[allowed_countries][0]', 'US');
+    params.set('shipping_address_collection[allowed_countries][1]', 'CA');
+  }
+  if (reference) params.set('metadata[reference]', reference);
+  params.set('metadata[fulfillment]', pickup ? 'pickup' : 'ship');
 
   let line = 0;
   let subtotal = 0;
@@ -95,12 +104,16 @@ exports.handler = async (event) => {
 
   if (!line) return json(400, { ok: false, error: 'nothing_available' });
 
-  // Same shipping rule the cart shows: free over $75, otherwise $6 flat.
-  if (subtotal < 7500) {
+  // Same shipping rule the shop shows: free over $75, otherwise $6 flat.
+  // Stripe needs a rate whenever it collects a shipping address, so the free
+  // case is sent as a zero-rate rather than left out.
+  if (!pickup) {
+    const freeShipping = subtotal >= 7500;
     params.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount');
-    params.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', '600');
+    params.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', freeShipping ? '0' : '600');
     params.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', CURRENCY);
-    params.set('shipping_options[0][shipping_rate_data][display_name]', 'Standard shipping (3–5 business days)');
+    params.set('shipping_options[0][shipping_rate_data][display_name]',
+      freeShipping ? 'Free standard shipping (3–5 business days)' : 'Standard shipping (3–5 business days)');
   }
 
   const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
