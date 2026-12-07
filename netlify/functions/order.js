@@ -11,6 +11,8 @@
  * customer's own mail app (a pre-filled email), so checkout never dead-ends.
  */
 
+const { readCatalogue, findProduct } = require('./_catalogue');
+
 const DEFAULT_TO = 'hello@sacredhaloconnection.com';
 
 function json(statusCode, body) {
@@ -45,7 +47,7 @@ function buildEmail(order, subtotal, shipping, total) {
     'ITEMS',
     ...order.items.map(
       (item) =>
-        item.qty + ' × ' + item.name + ' — ' + money(item.unit / item.qty) + ' each — ' + money(item.unit)
+        item.qty + ' × ' + item.name + ' — ' + money(item.unitPrice) + ' each — ' + money(item.unit)
     ),
     '',
     'Subtotal: ' + money(subtotal),
@@ -89,14 +91,30 @@ exports.handler = async (event) => {
     return json(400, { ok: false, error: 'invalid_order' });
   }
 
-  // Recompute money on the server — never trust the browser's totals.
+  // Recompute money on the server from the live catalogue — never trust the
+  // browser's prices. If the catalogue is unreachable, fall back to what the
+  // shop posted so an order is never lost.
+  let catalogue = [];
+  try {
+    catalogue = (await readCatalogue(event)).products;
+  } catch (error) {
+    catalogue = [];
+  }
+
   const safeItems = items
-    .filter((item) => item && Number.isFinite(Number(item.price)) && Number(item.qty) > 0)
-    .map((item) => ({
-      name: text(item.name, 120),
-      qty: Math.min(Number(item.qty), 20),
-      unit: Math.round(Number(item.price) * 100 * Math.min(Number(item.qty), 20))
-    }));
+    .filter((item) => item && Number(item.qty) > 0)
+    .map((item) => {
+      const product = findProduct(catalogue, item.slug);
+      const qty = Math.min(Number(item.qty), 20);
+      const unitPrice = product ? Math.round(Number(product.price) * 100) : Math.round(Number(item.price) * 100);
+      return {
+        name: text(product ? product.name : item.name, 120),
+        qty,
+        unit: unitPrice * qty,
+        unitPrice
+      };
+    })
+    .filter((item) => item.unit > 0);
   const subtotal = totals(safeItems);
   const shipping = order.fulfillment === 'pickup' ? 0 : subtotal >= 7500 ? 0 : 600;
   const total = subtotal + shipping;
