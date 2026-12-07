@@ -266,7 +266,7 @@
       if (index !== -1) state.products[index] = result.product;
       var article = input.closest('.adm-row');
       if (article) article.classList.toggle('adm-row--soldout', !next);
-      toast(next ? 'Back in the shop' : 'Marked sold out');
+      toast(next ? 'Saved — back in the shop' : 'Saved — marked sold out');
       announce(product.name + (next ? ' is in stock.' : ' is sold out.'));
     } catch (error) {
       input.checked = !next;
