@@ -376,101 +376,6 @@ h3 {
     background: var(--deep-sage);
 }
 
-/* VIP Section */
-.vip-section {
-    padding: var(--spacing-xl) 0;
-    background: linear-gradient(135deg, #f0ede0 0%, var(--ivory-cream) 100%);
-}
-
-.vip-card {
-    background: white;
-    border-radius: 20px;
-    padding: var(--spacing-lg);
-    box-shadow: 0 4px 20px rgba(74, 83, 73, 0.12);
-    max-width: 900px;
-    margin: 0 auto;
-}
-
-.vip-content {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--spacing-lg);
-    align-items: center;
-}
-
-.vip-text h3 {
-    font-family: var(--font-heading);
-    font-size: 2rem;
-    color: var(--charcoal-sage);
-    text-align: center;
-    margin-bottom: var(--spacing-md);
-}
-
-.vip-benefits {
-    font-size: 1.1rem;
-    color: var(--deep-sage);
-    margin-bottom: var(--spacing-sm);
-    font-weight: 600;
-}
-
-.vip-list {
-    list-style: none;
-    padding: 0;
-    margin: var(--spacing-md) 0;
-}
-
-.vip-list li {
-    padding: 0.5rem 0;
-    font-size: 1rem;
-    color: var(--charcoal-sage);
-    line-height: 1.8;
-}
-
-.vip-cta-text {
-    text-align: center;
-    font-size: 1.1rem;
-    color: var(--deep-sage);
-    margin: var(--spacing-md) 0 var(--spacing-sm) 0;
-    font-weight: 600;
-}
-
-.vip-button {
-    display: block;
-    width: 100%;
-    max-width: 300px;
-    margin: var(--spacing-md) auto 0 auto;
-}
-
-.vip-qr {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.qr-container {
-    text-align: center;
-    background: var(--ivory-cream);
-    padding: var(--spacing-md);
-    border-radius: 15px;
-    box-shadow: 0 2px 10px rgba(74, 83, 73, 0.1);
-}
-
-.qr-code {
-    width: 250px;
-    height: 250px;
-    border-radius: 10px;
-    background: white;
-    padding: 10px;
-}
-
-.qr-label {
-    margin-top: var(--spacing-sm);
-    font-family: var(--font-heading);
-    font-size: 1.1rem;
-    color: var(--charcoal-sage);
-    font-weight: 600;
-}
-
 /* Contact Section */
 .contact-section {
     padding: var(--spacing-xl) 0;
@@ -637,16 +542,6 @@ h3 {
     
     .button-group {
         grid-template-columns: 1fr;
-    }
-    
-    .vip-content {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-md);
-    }
-    
-    .qr-code {
-        width: 200px;
-        height: 200px;
     }
 }
 
