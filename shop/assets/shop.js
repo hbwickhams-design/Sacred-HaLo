@@ -220,12 +220,18 @@
 
   function media(product, extraClass) {
     if (product.images && product.images[0]) {
-      return el('img', {
+      var photo = el('img', {
         src: product.images[0],
         alt: '',
         loading: 'lazy',
         className: extraClass || null
       });
+      // A photo that will not load should look like the stone tile, not a
+      // broken image icon.
+      photo.addEventListener('error', function () {
+        if (photo.parentNode) photo.parentNode.replaceChild(stoneTile(product, extraClass), photo);
+      });
+      return photo;
     }
     return stoneTile(product, extraClass);
   }
@@ -520,6 +526,10 @@
       var mainPhoto = el('img', {
         src: product.images[0],
         alt: product.name + ' — ' + product.stone + ' from Sacred HaLo'
+      });
+      mainPhoto.addEventListener('error', function () {
+        mainPhoto.hidden = true;
+        visual.appendChild(el('p', { className: 'photo-note', html: '<span aria-hidden="true">✦</span> Photograph coming soon' }));
       });
       visual.appendChild(mainPhoto);
 

@@ -36,4 +36,6 @@
 [[headers]]
   for = "/shop/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
+    # Revalidate every load: a week-long cache left visitors (and Heather) on
+    # old scripts after a deploy, with the page half new and half old.
+    Cache-Control = "public, max-age=0, must-revalidate"
