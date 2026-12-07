@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout ✦ Sacred HaLo</title>
+  <meta name="description" content="Request your Sacred HaLo crystal order — I'll confirm availability and send a secure payment link.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shop/assets/shop.css">
+  <script src="/shop/assets/shop-config.js" defer></script>
+  <script src="/shop/assets/shop.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo">
+        <img src="/images/sacred-halo-logo-transparent.png" alt="Sacred HaLo — home" width="1024" height="572">
+      </a>
+      <ul class="nav-links">
+        <li><a href="/shop/">Shop</a></li>
+        <li><a href="/#story">About</a></li>
+        <li><a href="/#services">Permanent Jewelry</a></li>
+        <li><a href="/#gift-cards">Gift Cards</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/#contact">Contact</a></li>
+        <li>
+          <a href="/shop/cart.html" class="nav-cart" aria-label="Cart, 0 items">
+            Cart <span class="cart-count" data-cart-count>0</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+    <p class="visually-hidden" role="status" data-live></p>
+
+    <div class="container">
+      <div class="page-head" data-page-head>
+        <h1>Checkout</h1>
+        <p>Tell me where this is going and I’ll take it from there.</p>
+      </div>
+
+      <div class="empty-state" data-checkout-empty hidden style="margin:2rem 0 4rem;">
+        <div class="star-divider" aria-hidden="true">✦</div>
+        <p>There’s nothing in your cart yet.</p>
+        <a class="btn" href="/shop/">Browse the collection</a>
+      </div>
+
+      <div class="checkout-layout" data-checkout-main>
+        <div>
+          <form class="checkout-panel" data-checkout-form novalidate>
+            <div class="error-summary" data-error-summary hidden></div>
+
+            <fieldset>
+              <legend>Your details</legend>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="firstName">First name</label>
+                  <input id="firstName" name="firstName" type="text" autocomplete="given-name" required>
+                  <p class="error" data-error-for="firstName"></p>
+                </div>
+                <div class="field">
+                  <label for="lastName">Last name</label>
+                  <input id="lastName" name="lastName" type="text" autocomplete="family-name" required>
+                  <p class="error" data-error-for="lastName"></p>
+                </div>
+                <div class="field field--full">
+                  <label for="email">Email</label>
+                  <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-hint">
+                  <p class="hint" id="email-hint">This is where I’ll confirm your order and send the payment link.</p>
+                  <p class="error" data-error-for="email"></p>
+                </div>
+                <div class="field field--full">
+                  <label for="phone">Phone <span style="font-weight:400;letter-spacing:0;text-transform:none;">(optional)</span></label>
+                  <input id="phone" name="phone" type="tel" autocomplete="tel">
+                  <p class="error" data-error-for="phone"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset style="margin-top:2rem;">
+              <legend>How would you like it?</legend>
+              <div class="radio-row">
+                <label class="radio-card">
+                  <input type="radio" name="fulfillment" value="ship" checked>
+                  <span>
+                    <strong>Ship to me</strong>
+                    <span>$6 flat rate · free over $75 · 3–5 business days from Idaho</span>
+                  </span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="fulfillment" value="pickup">
+                  <span>
+                    <strong>Local pickup</strong>
+                    <span>Free — Treasure Valley, Idaho. I’ll email a time and place.</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset style="margin-top:2rem;" data-address-block>
+              <legend>Shipping address</legend>
+              <div class="field-grid">
+                <div class="field field--full">
+                  <label for="line1">Street address</label>
+                  <input id="line1" name="line1" type="text" autocomplete="address-line1" required>
+                  <p class="error" data-error-for="line1"></p>
+                </div>
+                <div class="field field--full">
+                  <label for="line2">Apartment, suite, etc. <span style="font-weight:400;letter-spacing:0;text-transform:none;">(optional)</span></label>
+                  <input id="line2" name="line2" type="text" autocomplete="address-line2">
+                </div>
+                <div class="field">
+                  <label for="city">City</label>
+                  <input id="city" name="city" type="text" autocomplete="address-level2" required>
+                  <p class="error" data-error-for="city"></p>
+                </div>
+                <div class="field">
+                  <label for="state">State</label>
+                  <input id="state" name="state" type="text" autocomplete="address-level1" required maxlength="40">
+                  <p class="error" data-error-for="state"></p>
+                </div>
+                <div class="field">
+                  <label for="zip">ZIP code</label>
+                  <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="10">
+                  <p class="error" data-error-for="zip"></p>
+                </div>
+                <div class="field">
+                  <label for="country">Country</label>
+                  <input id="country" name="country" type="text" autocomplete="country-name" value="United States" readonly>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset style="margin-top:2rem;">
+              <legend>Anything I should know?</legend>
+              <div class="field" style="margin-top:.75rem;">
+                <label for="notes">Notes <span style="font-weight:400;letter-spacing:0;text-transform:none;">(optional)</span></label>
+                <textarea id="notes" name="notes" maxlength="600" aria-describedby="notes-hint"></textarea>
+                <p class="hint" id="notes-hint">A gift note, a question about a stone, a deadline — anything at all.</p>
+              </div>
+            </fieldset>
+
+            <div style="margin-top:2rem;">
+              <button class="btn btn-block" type="submit">Place order request</button>
+              <p class="summary-note" style="text-align:center;">
+                No payment is taken now. I’ll confirm availability by email within one business day and send a secure payment link.
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <aside class="summary-card" aria-labelledby="order-heading">
+          <h2 id="order-heading">Your order</h2>
+          <div class="order-mini" data-order-mini></div>
+          <p class="summary-note" style="border-top:1px solid #E7E3D4;padding-top:.9rem;">
+            Sales tax, if it applies, is added on your confirmation.
+            <br><a href="/shop/cart.html">Edit your cart</a> · <a href="/shop/shipping.html">Shipping &amp; returns</a>
+          </p>
+        </aside>
+      </div>
+
+      <section class="confirm-card" data-confirm hidden aria-labelledby="confirm-heading">
+        <div class="star-divider" aria-hidden="true">✦</div>
+        <h1 id="confirm-heading" tabindex="-1">Thank you.</h1>
+        <p class="lead" data-confirm-lead></p>
+        <p class="confirm-ref" data-confirm-ref></p>
+        <p class="summary-note" style="margin-top:0;">A copy goes to <strong data-confirm-email></strong>.</p>
+
+        <div data-mail-fallback>
+          <div class="confirm-actions">
+            <a class="btn" data-mailto href="mailto:hello@sacredhaloconnection.com">Send order by email</a>
+            <button class="btn btn-secondary" type="button" data-copy-order>Copy order</button>
+          </div>
+          <p class="summary-note" style="margin-top:1rem;">Nothing opened? Use the button above, or copy the order and email it to
+            <a href="mailto:hello@sacredhaloconnection.com">hello@sacredhaloconnection.com</a>.</p>
+          <pre class="order-copy" data-order-copy tabindex="0"></pre>
+        </div>
+
+        <div class="confirm-actions" style="margin-top:2rem;">
+          <a class="btn btn-secondary" href="/shop/">Keep browsing</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <h2>Sacred HaLo ✦</h2>
+    <p class="footer-tagline">Permanent Jewelry · Crystals</p>
+
+    <div class="contact-info" style="margin:1.5rem 0;">
+      <p><a href="mailto:hello@sacredhaloconnection.com">hello@sacredhaloconnection.com</a></p>
+      <p><a href="tel:+12085593231">208-559-3231</a></p>
+      <p>Located in Idaho · Serving the Treasure Valley and beyond</p>
+    </div>
+
+    <ul class="footer-links">
+      <li><a href="/shop/">Shop crystals</a></li>
+      <li><a href="/">Permanent jewelry</a></li>
+      <li><a href="/#gift-cards">Gift cards</a></li>
+      <li><a href="/shop/shipping.html">Shipping &amp; care</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/#contact">Contact</a></li>
+    </ul>
+
+    <p style="margin-top:2rem;">&copy; 2026 Sacred HaLo. Created with intention.</p>
+  </footer>
+</body>
+</html>

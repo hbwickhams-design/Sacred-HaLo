@@ -2,6 +2,18 @@
   publish = "."
   command = ""
 
+# Shop API endpoints (order requests, Stripe Checkout) live in Netlify Functions.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  force = true
+
+# Kept last: it must never shadow the pages above or the /api/* functions.
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -20,3 +32,8 @@
   for = "/images/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/shop/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
