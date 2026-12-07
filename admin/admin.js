@@ -9,7 +9,8 @@
     products: [],
     photos: [],
     editingId: null,
-    deleteTarget: null
+    deleteTarget: null,
+    pending: null
   };
 
   var views = {
@@ -137,6 +138,14 @@
     var count = state.products.length;
     $('#count').textContent = count === 1 ? '1 crystal in the shop' : count + ' crystals in the shop';
     $('#empty').hidden = count !== 0;
+
+    var soldOut = state.products.filter(function (product) { return product.in_stock === false; }).length;
+    var purge = $('#purge');
+    if (purge) {
+      purge.hidden = soldOut === 0;
+      purge.textContent = soldOut === 1 ? 'Remove 1 sold-out piece' : 'Remove ' + soldOut + ' sold-out pieces';
+      purge.onclick = function () { askPurge(soldOut); };
+    }
 
     state.products.forEach(function (product) {
       root.appendChild(row(product));
@@ -430,39 +439,71 @@
   $('#cancel').addEventListener('click', function () { show('list'); });
 
   /* ----------------------------------------------------------------- modal */
+  function openModal(title, body, label) {
+    $('#modal-title').textContent = title;
+    $('#modal-body').textContent = body;
+    $('#modal-confirm').textContent = label;
+    $('#modal').hidden = false;
+    $('#modal-cancel').focus();
+  }
+
   function askDelete(product) {
     state.deleteTarget = product;
-    $('#modal-body').textContent = '“' + product.name + '” disappears from the shop straight away. This can’t be undone.';
-    var modal = $('#modal');
-    modal.hidden = false;
-    $('#modal-cancel').focus();
+    state.pending = 'delete';
+    openModal(
+      'Remove this crystal?',
+      '“' + product.name + '” disappears from the shop straight away. This can’t be undone.',
+      'Remove'
+    );
+  }
+
+  function askPurge(count) {
+    state.deleteTarget = null;
+    state.pending = 'purge';
+    openModal(
+      count === 1 ? 'Remove the sold-out piece?' : 'Remove the ' + count + ' sold-out pieces?',
+      'They disappear from the shop and from this list. Anything still in stock stays. This can’t be undone.',
+      count === 1 ? 'Remove it' : 'Remove them'
+    );
   }
 
   function closeModal() {
     $('#modal').hidden = true;
     state.deleteTarget = null;
+    state.pending = null;
   }
 
   $('#modal-cancel').addEventListener('click', closeModal);
 
   $('#modal-confirm').addEventListener('click', async function () {
     var product = state.deleteTarget;
-    if (!product) return;
+    var purging = state.pending === 'purge';
+    if (!product && !purging) return;
+
     var button = $('#modal-confirm');
+    var label = button.textContent;
     button.disabled = true;
     button.textContent = 'Removing…';
     try {
-      await save({ action: 'delete', id: product.id });
-      state.products = state.products.filter(function (item) { return item.id !== product.id; });
-      renderList();
-      closeModal();
-      toast('Removed');
-      announce(product.name + ' removed.');
+      if (purging) {
+        var result = await save({ action: 'purge_sold_out' });
+        await loadList();
+        closeModal();
+        toast(result.removed === 1 ? 'Removed 1 piece' : 'Removed ' + result.removed + ' pieces');
+        announce(result.removed + ' sold-out pieces removed.');
+      } else {
+        await save({ action: 'delete', id: product.id });
+        state.products = state.products.filter(function (item) { return item.id !== product.id; });
+        renderList();
+        closeModal();
+        toast('Removed');
+        announce(product.name + ' removed.');
+      }
     } catch (error) {
-      toast('Could not remove that piece');
+      toast(purging ? 'Could not remove those just now' : 'Could not remove that piece');
     } finally {
       button.disabled = false;
-      button.textContent = 'Remove';
+      button.textContent = label;
     }
   });
 

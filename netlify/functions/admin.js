@@ -7,6 +7,7 @@
  * POST { action: 'logout' }
  * POST { action: 'save', product, images }          (signed in)
  * POST { action: 'delete', id }                     (signed in)
+ * POST { action: 'purge_sold_out' }                  (signed in)
  */
 
 const crypto = require('crypto');
@@ -152,6 +153,39 @@ async function deleteProduct(event, body) {
   return { removed: body.id, count: result.count };
 }
 
+/** Remove every piece marked Sold out in one go — the bulk tidy-up. */
+async function purgeSoldOut(event) {
+  const gone = [];
+
+  const result = await updateCatalogue(event, (products) => {
+    const keep = products.filter((product) => product.in_stock !== false);
+    gone.length = 0;
+    products.forEach((product) => {
+      if (product.in_stock === false) gone.push(product);
+    });
+    return { products: keep };
+  });
+
+  if (result.error) return { error: result.error, status: result.status };
+
+  const stillUsed = new Set(result.products.flatMap((product) => product.images || []));
+  const images = getStore(event, IMAGE_STORE);
+  for (const product of gone) {
+    for (const url of product.images || []) {
+      if (stillUsed.has(url)) continue;
+      const key = imageIdFromUrl(url);
+      if (!key) continue;
+      try {
+        await images.remove(key);
+      } catch (error) {
+        /* an orphan image is harmless */
+      }
+    }
+  }
+
+  return { removed: gone.length, count: result.count };
+}
+
 exports.handler = async (event) => {
   const method = event.httpMethod;
 
@@ -200,6 +234,12 @@ exports.handler = async (event) => {
       const result = await saveProduct(event, body);
       if (result.error) return auth.json(result.status || 400, { error: result.error });
       return auth.json(200, { ok: true, product: result.product, count: result.count });
+    }
+
+    if (action === 'purge_sold_out') {
+      const result = await purgeSoldOut(event);
+      if (result.error) return auth.json(result.status || 400, { error: result.error });
+      return auth.json(200, { ok: true, removed: result.removed, count: result.count });
     }
 
     if (action === 'delete') {
