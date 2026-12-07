@@ -1004,6 +1004,17 @@ legend {
 .site-footer a:hover { color: #FFFFFF; }
 .footer-tagline { font-size: 0.78rem; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.85; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; margin: 1.2rem 0; list-style: none; }
+/* Quiet owner link, kept out of the customer navigation. */
+.footer-admin {
+  margin-top: 0.75rem !important;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.4;
+}
+.footer-admin a { color: inherit; text-decoration: none; }
+.footer-admin a:hover, .footer-admin a:focus-visible { opacity: 1; text-decoration: underline; }
+
 .footer-links a { text-decoration: none; }
 .footer-links a:hover { text-decoration: underline; }
 .footer-referral {
