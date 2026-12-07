@@ -1,14 +1,12 @@
 # Sacred HaLo shop admin — Decap CMS
-# Log in at /admin with the email Heather invited through Netlify Identity.
-# Edits are saved as git commits (draft → Publish), so nothing goes live until
-# the change is published and Netlify finishes its deploy.
+# Preview-only GitHub login trial. Keep test edits off the production branch.
 
 backend:
-  name: git-gateway
-  branch: main
+  name: github
+  repo: hbwickhams-design/Sacred-HaLo
+  branch: shop-github-login-preview
 
-# Drafts first, so a protected main branch is never written to directly:
-# publishing opens a pull request that Heather can merge from GitHub.
+# Keep draft workflow enabled for the test catalog.
 publish_mode: editorial_workflow
 
 media_folder: "images/shop"
