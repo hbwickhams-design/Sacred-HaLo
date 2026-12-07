@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your cart ✦ Sacred HaLo</title>
+  <meta name="description" content="Review your Sacred HaLo crystal selections and continue to checkout.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/shop/assets/shop.css">
+  <script src="/shop/assets/shop-config.js" defer></script>
+  <script src="/shop/assets/shop.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo">
+        <img src="/images/sacred-halo-logo-transparent.png" alt="Sacred HaLo — home" width="1024" height="572">
+      </a>
+      <ul class="nav-links">
+        <li><a href="/shop/">Shop</a></li>
+        <li><a href="/#story">About</a></li>
+        <li><a href="/#services">Permanent Jewelry</a></li>
+        <li><a href="/#gift-cards">Gift Cards</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/#contact">Contact</a></li>
+        <li>
+          <a href="/shop/cart.html" class="nav-cart" aria-label="Cart, 0 items" aria-current="page">
+            Cart <span class="cart-count" data-cart-count>0</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+    <p class="visually-hidden" role="status" data-live></p>
+
+    <div class="container">
+      <div class="page-head">
+        <h1>Your cart</h1>
+        <p><span data-line-count>0 items</span> · <a class="text-link" href="/shop/">keep browsing</a></p>
+      </div>
+
+      <div class="empty-state" data-cart-empty hidden style="margin:2rem 0 4rem;">
+        <div class="star-divider" aria-hidden="true">✦</div>
+        <p>Your cart is empty — for now.</p>
+        <a class="btn" href="/shop/">Browse the collection</a>
+      </div>
+
+      <div class="cart-layout" data-cart-layout>
+        <div>
+          <ul class="cart-list" data-cart-root aria-label="Items in your cart"></ul>
+        </div>
+
+        <aside class="summary-card" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Order summary</h2>
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <span data-subtotal>$0.00</span>
+          </div>
+          <p class="summary-note" data-shipping-note></p>
+          <a class="btn btn-block" href="/shop/checkout.html" data-checkout-link>Continue to checkout</a>
+          <p class="summary-note" data-stock-note hidden style="color:#8A3A2E;font-weight:700;"></p>
+          <p class="summary-note">
+            Shipping is added at checkout. Payment is arranged after I confirm your order — I’ll send you a secure link.
+            <br><a href="/shop/shipping.html">Shipping, pickup &amp; returns</a>
+          </p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <h2>Sacred HaLo ✦</h2>
+    <p class="footer-tagline">Permanent Jewelry · Crystals</p>
+
+    <div class="contact-info" style="margin:1.5rem 0;">
+      <p><a href="mailto:hello@sacredhaloconnection.com">hello@sacredhaloconnection.com</a></p>
+      <p><a href="tel:+12085593231">208-559-3231</a></p>
+      <p>Located in Idaho · Serving the Treasure Valley and beyond</p>
+    </div>
+
+    <ul class="footer-links">
+      <li><a href="/shop/">Shop crystals</a></li>
+      <li><a href="/">Permanent jewelry</a></li>
+      <li><a href="/#gift-cards">Gift cards</a></li>
+      <li><a href="/shop/shipping.html">Shipping &amp; care</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/#contact">Contact</a></li>
+    </ul>
+
+    <p style="margin-top:2rem;">&copy; 2026 Sacred HaLo. Created with intention.</p>
+  </footer>
+</body>
+</html>

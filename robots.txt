@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /shop/cart.html
+Disallow: /shop/checkout.html
 
 Sitemap: https://sacredhaloconnection.com/sitemap.xml
