@@ -517,10 +517,36 @@
       visual.appendChild(el('span', { className: 'product-card__badge', text: product.badge }));
     }
     if (product.images && product.images.length) {
-      visual.appendChild(el('img', {
+      var mainPhoto = el('img', {
         src: product.images[0],
         alt: product.name + ' — ' + product.stone + ' from Sacred HaLo'
-      }));
+      });
+      visual.appendChild(mainPhoto);
+
+      if (product.images.length > 1) {
+        var strip = el('div', { className: 'product-thumbs', role: 'group', 'aria-label': 'More photos of this piece' });
+        product.images.forEach(function (url, index) {
+          var thumb = el('button', {
+            type: 'button',
+            className: 'product-thumbs__btn' + (index === 0 ? ' is-active' : ''),
+            'aria-pressed': String(index === 0),
+            'aria-label': 'Photo ' + (index + 1) + ' of ' + product.images.length
+          }, [
+            el('img', { src: url, alt: '', loading: 'lazy' })
+          ]);
+          thumb.addEventListener('click', function () {
+            mainPhoto.src = url;
+            Array.prototype.forEach.call(strip.querySelectorAll('button'), function (button) {
+              button.classList.remove('is-active');
+              button.setAttribute('aria-pressed', 'false');
+            });
+            thumb.classList.add('is-active');
+            thumb.setAttribute('aria-pressed', 'true');
+          });
+          strip.appendChild(thumb);
+        });
+        visual.appendChild(strip);
+      }
     } else {
       visual.appendChild(stoneTile(product));
       visual.appendChild(el('p', { className: 'photo-note', html: '<span aria-hidden="true">✦</span> Photograph coming soon' }));
